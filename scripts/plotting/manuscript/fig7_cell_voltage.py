@@ -142,7 +142,7 @@ def main() -> None:
                                     shrinkA=0, shrinkB=0), zorder=5)
         # voltage box on the arrow (white fill covers the line)
         mid = (e_cat + e_an) / 2
-        lbl = f"{v:.2f} V" + ("  ★" if star else "")
+        lbl = f"{v:.2f} V" + (r"  $\star$" if star else "")
         fc = "#FFF3CF" if hi else "white"
         ec = PTZ_PURPLE if star else (DMPZ_TEXT if hi else "#555555")
         ax.text(x, mid, lbl, ha="center", va="center", fontsize=FS, fontweight="bold",

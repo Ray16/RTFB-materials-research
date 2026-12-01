@@ -143,7 +143,8 @@ def main():
         n_graft = len(mol.GetSubstructMatches(_TOLYL_PROXY))
         mw_rep = mw + n_graft * C_MASS if n_graft else None
         n = _n_events(declared.get(gid, []))
-        cspec = n * F_C_PER_MOL / (mw * C_PER_MAH) if mw else None   # mAh/g
+        cspec = n * F_C_PER_MOL / (mw * C_PER_MAH) if mw else None   # mAh/g (capped monomer)
+        cspec_rep = n * F_C_PER_MOL / (mw_rep * C_PER_MAH) if mw_rep else None   # mAh/g (polymer repeat unit)
         sa_mol, sa_q, sa_note = _sa_prep(s)  # hardened input prep (neutralize/guard/flag)
         if sa_mol is None:
             print(f"[skip SA] {gid}: {sa_note}", flush=True)
@@ -155,6 +156,7 @@ def main():
             n_graft_sites=n_graft,
             MW_repeat_unit=(round(mw_rep, 4) if mw_rep else None),
             specific_capacity_mAh_g=(round(cspec, 1) if cspec else None),
+            specific_capacity_repeat_unit_mAh_g=(round(cspec_rep, 1) if cspec_rep else None),
             SA_score=round(sa, 2), sa_species=sa_note,
             dGsolv_neutral_eV=(round(dgs, 3) if dgs is not None else None),
         ))
@@ -177,7 +179,8 @@ def main():
     RESULTS.mkdir(exist_ok=True)
     out = RESULTS / "capacity_and_proxies.csv"
     cols = ["id", "n_electrons", "MW", "n_graft_sites", "MW_repeat_unit",
-            "specific_capacity_mAh_g", "SA_score", "sa_species", "dGsolv_neutral_eV"]
+            "specific_capacity_mAh_g", "specific_capacity_repeat_unit_mAh_g",
+            "SA_score", "sa_species", "dGsolv_neutral_eV"]
     with out.open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=cols)
         writer.writeheader()

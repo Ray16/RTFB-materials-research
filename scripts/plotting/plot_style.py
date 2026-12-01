@@ -12,12 +12,27 @@ set is visually consistent. Physics, not fitting — these are cosmetics only;
 no script here alters a number.
 """
 from __future__ import annotations
+from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
+import matplotlib.font_manager as fm
 import matplotlib.pyplot as plt
 
 DPI = 300
 BASE = 18  # pt — the floor for every piece of text in the figure set
+
+# Register user-installed Arial TTFs (if present) so Matplotlib renders true Arial matching the manuscript.
+_ARIAL_DIRS = (
+    Path.home() / ".local/share/fonts/candidacy-arial",
+    Path("/usr/share/fonts/truetype/msttcorefonts"),
+)
+for _d in _ARIAL_DIRS:
+    if _d.is_dir():
+        for _ttf in sorted(_d.glob("*.[tT][tT][fF]")):
+            try:
+                fm.fontManager.addfont(str(_ttf))
+            except Exception:
+                pass
 
 # Palette — colour-blind-safe, muted for print. Keyed by meaning, not by hue.
 C = dict(
@@ -47,7 +62,23 @@ OKABE_ITO = {
     "blue": "#0072B2", "orange": "#E69F00", "green": "#009E73", "vermillion": "#D55E00",
     "skyblue": "#56B4E9", "reddishpurple": "#CC79A7", "yellow": "#F0E442", "black": "#000000",
 }
-FAM_COLOR = {"quinone": "#0072B2", "imide": "#009E73", "viologen": "#CC79A7"}
+FAM_COLOR = {
+    # Original 6 manuscript families (STYLE_CONTRACT.md §2 — never change)
+    "quinone": "#0072B2",
+    "imide": "#009E73",
+    "viologen": "#CC79A7",
+    "phenazine": "#E69F00",
+    "phenothiazine": "#762A83",
+    "nitroxide": "#F0E442",
+    # Expanded campaign families (CVD-safe, distinct from the original 6)
+    "phenoxazine": "#D55E00",      # vermillion (O-analog paired near PTZ/DMPZ)
+    "carbazole": "#56B4E9",        # sky blue
+    "acridan": "#8C510A",          # warm brown
+    "dialkoxybenzene": "#C51B7D",  # magenta-rose
+    "benzothiadiazole": "#35978F", # teal
+    "quinoxaline": "#4393C3",      # steel blue
+    "fluorenone": "#666666",       # neutral slate
+}
 
 # Concise but REAL display labels for figures/tables. Candidate *ids* are internal keys
 # (coined, collision-prone: d3_05stji, mophquinone, ...); never show those to a reader.
@@ -80,12 +111,17 @@ def apply_style():
         "savefig.bbox": "tight",
         "savefig.pad_inches": 0.12,
         "font.family": "sans-serif",
-        "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"],
+        "font.sans-serif": ["Arial", "DejaVu Sans", "Helvetica"],
+        "mathtext.fontset": "custom",
+        "mathtext.rm": "Arial",
+        "mathtext.it": "Arial:italic",
+        "mathtext.bf": "Arial:bold",
+        "mathtext.cal": "Arial:italic",
         "font.size": BASE,
         "axes.titlesize": BASE + 2,
         "axes.titleweight": "bold",
         "axes.labelsize": BASE,
-        "axes.labelweight": "medium",
+        "axes.labelweight": "normal",
         "axes.linewidth": 1.1,
         "axes.edgecolor": "#333333",
         "axes.grid": False,

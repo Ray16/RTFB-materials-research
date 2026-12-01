@@ -236,9 +236,11 @@ MAE {f2(r['MAE_V'], 3)} V, bias {f2(r['bias_V'], 3, True)} V. Full record and op
 def _scf_evidence():
     """Count SCF-guess agreement from the raw records, or read the stored counts.
 
-    With the raw records available the counts are recomputed and written to SCF_COUNTS;
-    otherwise the stored record is used, so the SI still builds from a clean clone."""
-    if not (CALCS / "dft").is_dir():
+    Only recounts when REDOX_DATA_ROOT is explicitly set and contains both the
+    validation and production raw-record trees; otherwise the committed
+    SCF_COUNTS record is used so partial local calcs/ trees never clobber S5."""
+    data_root = os.environ.get("REDOX_DATA_ROOT")
+    if not data_root or not (CALCS / "dft").is_dir() or not (CALCS / "validation/scf_level/prod").is_dir():
         c = j(SCF_COUNTS)
         return c["validation_states"], c["validation_agree"], c["pool_states"], c["pool_agree"]
     val_n, val_ok = 0, 0
@@ -449,6 +451,194 @@ Pre-screen of the {u['anolyte_with_both_couples']} two-electron anolytes with bo
 """
 
 
+def s_native_confirm():
+    rec = j(EVID / "2026-11-23_dmpz_native_confirm/catholyte_native_confirmation.json")
+    scored = {r["id"]: r for r in csv.DictReader(open(SCORED))}
+    csv_rows, md_rows = [], []
+    n_confirmed, n_partial = 0, 0
+    min_freqs, max_grads, max_fds, max_asyms = [], [], [], []
+    for cid, entry in rec["candidates"].items():
+        srow = scored[cid]
+        e1_xtb, e2_xtb = (float(x) for x in srow["E_couples"].split(";"))
+        e1_nat = entry["E1_native_V"]
+        e2_nat = entry["E2_native_V"]
+        em_nat = entry["E_mean_native_V"]
+        em_xtb = entry["E_mean_xtb_V"]
+        shift = entry["shift_native_minus_xtb_V"]
+        status = entry["status"]
+        if status.startswith("CONFIRMED"):
+            n_confirmed += 1
+        else:
+            n_partial += 1
+        for st_info in entry["states"].values():
+            min_freqs.append(st_info["min_freq_cm"])
+            max_grads.append(st_info["gradient_max"])
+            max_fds.append(st_info["max_fd_err"])
+            max_asyms.append(st_info["maximum_asymmetry"])
+        csv_rows.append(dict(
+            id=cid,
+            name=entry["name"],
+            E1_native_V=e1_nat,
+            E1_xtb_V=e1_xtb,
+            E2_native_V=e2_nat,
+            E2_xtb_V=e2_xtb,
+            E_mean_native_V=em_nat,
+            E_mean_xtb_V=em_xtb,
+            shift_native_minus_xtb_V=shift,
+            status=status,
+        ))
+        md_rows.append([
+            entry["name"],
+            f2(e1_nat, 3, True),
+            f2(e1_xtb, 3, True),
+            f2(e2_nat, 3, True),
+            f2(e2_xtb, 3, True),
+            f2(em_nat, 3, True),
+            f2(em_xtb, 3, True),
+            f2(shift, 3, True),
+            status,
+        ])
+    write_csv("S11_catholyte_native_confirmation.csv", csv_rows, list(csv_rows[0]))
+    n_tot = len(rec["candidates"])
+    n_pass_states = len(min_freqs)
+    n_expected_states = 3 * n_tot
+    return f"""## S11. Native DFT-frequency confirmation of the catholyte series
+
+**Table S11.** Solution-DFT frequency confirmation (r²SCAN-D4/def2-SVP(D)/SMD Hessians with
+projected qRRHO thermal corrections) for all six grafted 5,10-dihydrophenazine (DMPZ)
+catholytes and 3,7-dimethoxyphenothiazine, compared against the pool's xTB thermal tier.
+All potentials are in V vs Fc (native Fc reference {f2(rec['fc_native_V'], 4)} V; pool-tier
+Fc reference 4.3553 V). "Shift" is Mean native minus Mean xTB. Source:
+`manuscript/evidence/2026-11-23_dmpz_native_confirm/catholyte_native_confirmation.json` and
+`data/manuscript/full_pool_scored_legacyG_MeCN_TBAPF6.csv`; CSV copy
+`si_tables/S11_catholyte_native_confirmation.csv`.
+
+{md_table(["Candidate", "E₁ native", "E₁ xTB", "E₂ native", "E₂ xTB", "Mean native", "Mean xTB", "Shift", "QC status"], md_rows)}
+
+Across the {n_tot} catholytes, {n_confirmed} pass all three redox states at the native
+DFT-frequency tier and {n_partial} pass neutral and radical-cation (`ox1`) states while their
+dication (`ox2`) Hessians are held automatically because the Hessian asymmetry exceeded the
+10⁻⁶ Ha/Bohr² QC threshold. All {n_pass_states} of {n_expected_states} passing states are
+verified true minima (lowest vibrational frequency {f2(min(min_freqs), 2)} to
+{f2(max(min_freqs), 2)} cm⁻¹, maximum gradient ≤ {max(max_grads):.2e} Ha/Bohr, maximum
+finite-difference error ≤ {max(max_fds):.2e}, maximum Hessian asymmetry ≤
+{max(max_asyms):.2e} Ha/Bohr²).
+"""
+
+
+def s_expanded_tier2():
+    src_csv = ROOT / "data/manuscript/expanded_tier2_scored_2026-11-27.csv"
+    src_json = EVID / "2026-11-27_multitier_funnel/summary.json"
+    poz_json = EVID / "2026-11-27_gpu_checks/poz_anchor.json"
+    t3_json = EVID / "2026-11-27_gpu_checks/tier3_table3_leads.json"
+    summary = j(src_json)
+    poz = j(poz_json)
+    t3 = j(t3_json)
+    rows_in = list(csv.DictReader(open(src_csv)))
+    write_csv("S12_expanded_tier2_candidates.csv", rows_in, list(rows_in[0]))
+    md_rows = [
+        [
+            r["name"],
+            r["family"],
+            r["E1_V"],
+            r["E2_V"],
+            r["E_mean_usable_V"],
+            r["n_usable"],
+            r["cap_usable_mAh_g"],
+            r["s2_radical"],
+            r["qc_status"],
+        ]
+        for r in rows_in
+    ]
+    t3_labels = {
+        "hyp_poz_mb_unsub": "N-(4-methylbenzyl)phenoxazine",
+        "enum_poz_3cn": "N-(4-methylbenzyl)-3-cyanophenoxazine",
+        "enum_aq_2o_6nme2": "2-(4-methylbenzyloxy)-6-(dimethylamino)anthraquinone",
+    }
+    t3_rows = []
+    for cid, label in t3_labels.items():
+        d = t3["leads"][cid]
+        min_f = min(s["min_freq_cm"] for s in d["states"].values())
+        n_im = sum(s["n_imag_lt_m5"] for s in d["states"].values())
+        t3_rows.append(
+            [
+                label,
+                f"{d['E1_native_V']:+.3f}",
+                f"{d['E2_native_V']:+.3f}",
+                f"{d['E_mean_native_V']:+.3f}",
+                f"{d['lambda1_smd_eV']:.3f} / {d['lambda2_smd_eV']:.3f}",
+                f"{n_im} ({min_f:+.1f} cm⁻¹)",
+            ]
+        )
+    wp_rows = [
+        [k, str(v["n"]), f"{v['loo_r']:.3f}", f"{v['loo_mae_V']:.3f}", f"{v['loo_rmse_V']:.3f}"]
+        for k, v in sorted((summary["tier1_surrogate"].get("within_pool_models") or {}).items())
+    ]
+    prosp = summary["tier1_surrogate"].get("prospective_tier2") or {}
+    prosp_rows = [
+        [fam, str(d["n"]), f"{d['mae_V']:.3f}", f"{d['bias_V']:+.3f}"]
+        for fam, d in sorted((prosp.get("by_family") or {}).items())
+    ]
+    imag = summary.get("xtb_imag_mode_audit") or {}
+    b_im = imag.get("baseline_92") or {}
+    t_im = imag.get("tier2_30") or {}
+    return f"""## S12. Multi-tier data acquisition and expanded DFT+SMD candidates
+
+**Table S12a.** Complete DFT+SMD results (gas-phase xTB thermal tier; matched xTB-tier Fc/Fc⁺ = {f2(summary['fc_ref_V'], 4)} V)
+for all {len(rows_in)} newly scored candidates from the gap-driven three-tier acquisition campaign
+({summary['targeted_seeds_nconf3']} targeted calibration seeds at `nconf = 3`, {summary['tier2_catholyte_promoted']}
+Tier-1-promoted catholytes and 4 converged Tier-1-promoted anolytes at `nconf = 1`).
+Candidates marked `OK (1e raw; E2 borderline)` have raw E₂ in `(2.0, 2.4]` V and are expected to lie
+inside the experimental +2.0 V MeCN/TBAPF₆ window once the systematic +0.37–0.55 V catholyte second-wave
+bias is accounted for. Source: `data/manuscript/expanded_tier2_scored_2026-11-27.csv` and
+`manuscript/evidence/2026-11-27_multitier_funnel/summary.json`; CSV copy
+`si_tables/S12_expanded_tier2_candidates.csv`.
+
+{md_table(["Candidate", "Family", "E₁ (V)", "E₂ (V)", "E_mean (V)", "n", "Cap (mAh g⁻¹)", "⟨S²⟩", "QC status"], md_rows)}
+
+**Table S12b.** Tier-3 canonical projected native DFT-frequency confirmation (`r²SCAN-D4/def2-SVP(D)/SMD`,
+matched projected native Fc/Fc⁺ = {f2(t3['fc_native_V'], 4)} V) and quantitative solution-phase SMD
+inner-sphere reorganization energies (λ₁ / λ₂) for the three new headline Table 3 leads.
+Source: `manuscript/evidence/2026-11-27_gpu_checks/tier3_table3_leads.json`.
+
+{md_table(["Lead candidate", "E₁ native (V)", "E₂ native (V)", "E_mean (V)", "λ₁ / λ₂ SMD (eV)", "n_imag (ν_min)"], t3_rows)}
+
+**Table S12c.** Within-pool leave-one-out (LOO) UMA-S-1.2.1 surrogate accuracy (separating viologen
+anolytes from catholytes on +1/0 and +2/+1 couples to avoid two-cluster correlation inflation) and
+prospective Tier-2 DFT+SMD accuracy across all {prosp.get('n', 0)} newly scored candidates
+(overall r = {prosp.get('r', 0):.3f}, MAE = {prosp.get('mae_V', 0):.3f} V, RMSE = {prosp.get('rmse_V', 0):.3f} V, bias = {prosp.get('bias_V', 0):+.3f} V).
+
+{md_table(["Pool : Couple", "n", "LOO r", "LOO MAE (V)", "LOO RMSE (V)"], wp_rows)}
+
+Prospective Tier-2 accuracy by scaffold family (predicted UMA mean vs realized DFT+SMD 2e mean):
+
+{md_table(["Family", "n", "Prospective MAE (V)", "Prospective bias (V)"], prosp_rows)}
+
+**Gas-phase xTB imaginary-mode audit.** Across the stored legacy xTB-tier records (gas-phase GFN2-xTB
+Hessian at fixed DFT+SMD geometries), {b_im.get('n_imag_gt_0', 0)} of {b_im.get('states', 0)} baseline-pool
+states (max {b_im.get('max_n_imag', 0)} imaginary modes) and {t_im.get('n_imag_gt_0', 0)} of {t_im.get('states', 0)}
+Tier-2 states (max {t_im.get('max_n_imag', 0)} imaginary modes) exhibit non-zero gas-phase xTB imaginary
+frequencies; all 9 states of the three Tier-3 leads are verified true minima (0 imaginary modes) under
+canonical projected native solution-DFT Hessians (Table S12b).
+
+**Phenoxazine parent anchor check.** To calibrate the phenoxazine catholyte family directly
+against experiment, 10-methylphenoxazine was evaluated with the same `r²SCAN-D4/def2-SVP/SMD → ωB97M-V/def2-TZVPD/SMD`
+protocol (xTB thermal tier, Fc/Fc⁺ = {f2(poz['fc_reference_eV'], 4)} V; `manuscript/evidence/2026-11-27_gpu_checks/poz_anchor.json`).
+Computed E₁ = {poz['computed']['E1_V']:+.3f} V vs Fc/Fc⁺ (E₂ = {poz['computed']['E2_V']:+.3f} V; `ox1` ⟨S²⟩ = {poz['states']['ox1']['smd_s_squared']:.4f})
+against the experimental value of {poz['measured']['E1']:+.3f} V in MeCN [Yan 2022], giving a family E₁ bias of
+{poz['bias_E1_V']:+.3f} V (note: E₂ of unsubstituted 10-methylphenoxazine is chemically irreversible in MeCN and uncalibrated).
+
+End-to-end acquisition across all {summary['broad_enumerated']} systematically enumerated grafts
+(plus {summary['targeted_seeds_nconf3']} targeted seeds, bringing the unified ledger to
+{summary['total_candidates_tracked']} candidates across 13 families) required ~{summary['end_to_end_h100_gpu_h_est']} H100 GPU-h
+versus ~{summary['brute_force_h100_gpu_h_est']:.0f} H100 GPU-h for brute-force multi-seed DFT
+(~{summary['speedup_factor_est']}× fewer GPU-hours). On the 20-candidate Tier-2 catholyte batch
+(3× H100, LPT scheduling, `--nconf 1`, `--skip-cross-points`), wall time was {summary['tier2_catholyte_wall_h']} h
+({summary['tier2_catholyte_gpu_h']} H100 GPU-h total, {summary['tier2_catholyte_h100_gpu_h_per_cand']} H100 GPU-h/candidate,
+{summary['tier2_catholyte_gpu_utilization_pct']}% multi-GPU utilization).
+"""
+
+
 def main():
     parts = ["# Supporting Information",
              "*A validated, reproducible pipeline for screening graftable redox motifs for "
@@ -457,7 +647,7 @@ def main():
              "below is read from the file named with it. Citations refer to the main-text "
              "reference list.\n",
              s_module_map(), s_equations(), s_benchmark(), s_bmepz(), s_scf(), s_qc(), s_scored(),
-             s_throughput(), s_software(), s_supporting()]
+             s_throughput(), s_software(), s_supporting(), s_native_confirm(), s_expanded_tier2()]
     OUT_MD.write_text("\n".join(parts))
     print("wrote", OUT_MD, "and", sorted(p.name for p in OUT_TAB.glob("*.csv")))
 

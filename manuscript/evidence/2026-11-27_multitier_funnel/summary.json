@@ -1,0 +1,191 @@
+{
+  "date": "2026-11-27",
+  "fc_ref_V": 4.3553,
+  "total_candidates_tracked": 223,
+  "enumerated_new": 131,
+  "targeted_seeds_nconf3": 6,
+  "broad_enumerated": 125,
+  "tier1_uma_completed": 122,
+  "tier1_uma_connectivity_failed": [
+    "enum_dab_oet_25ome",
+    "enum_dab_ome_25ome",
+    "enum_dab_omeoet_25ome"
+  ],
+  "tier1_surrogate": {
+    "couples_used": 178,
+    "pair_models": {
+      "-1/-2": {
+        "n": 64,
+        "slope": 0.25644684159443554,
+        "intercept": -1.0951756442356413,
+        "loo_mae_V": 0.1387534851535887,
+        "loo_rmse_V": 0.16625662340868808,
+        "loo_r": 0.6043676380595537
+      },
+      "0/-1": {
+        "n": 65,
+        "slope": 0.4933122706975328,
+        "intercept": -1.8323857569452635,
+        "loo_mae_V": 0.11312233899465488,
+        "loo_rmse_V": 0.14265569914673076,
+        "loo_r": 0.6707638578432052
+      },
+      "1/0": {
+        "n": 25,
+        "slope": 0.8197620283961506,
+        "intercept": -4.961360482089259,
+        "loo_mae_V": 0.1004375603553828,
+        "loo_rmse_V": 0.12869757135456986,
+        "loo_r": 0.9595562829883151
+      },
+      "2/1": {
+        "n": 24,
+        "slope": 0.7978722403315158,
+        "intercept": -7.228216868622887,
+        "loo_mae_V": 0.13876143097442747,
+        "loo_rmse_V": 0.17524154909716974,
+        "loo_r": 0.9602564868222928
+      }
+    },
+    "within_pool_models": {
+      "anolyte:-1/-2": {
+        "n": 64,
+        "slope": 0.25644684159443554,
+        "intercept": -1.0951756442356413,
+        "loo_mae_V": 0.1387534851535887,
+        "loo_rmse_V": 0.16625662340868808,
+        "loo_r": 0.6043676380595537
+      },
+      "anolyte:0/-1": {
+        "n": 65,
+        "slope": 0.4933122706975328,
+        "intercept": -1.8323857569452635,
+        "loo_mae_V": 0.11312233899465488,
+        "loo_rmse_V": 0.14265569914673076,
+        "loo_r": 0.6707638578432052
+      },
+      "anolyte:1/0": {
+        "n": 19,
+        "slope": 0.4923159510228108,
+        "intercept": -3.4081567630730065,
+        "loo_mae_V": 0.07718799371909844,
+        "loo_rmse_V": 0.11070472456289511,
+        "loo_r": 0.7224198187819318
+      },
+      "anolyte:2/1": {
+        "n": 18,
+        "slope": 0.12423988849285067,
+        "intercept": -1.5949087390201377,
+        "loo_mae_V": 0.13172211484603055,
+        "loo_rmse_V": 0.13672498067265068,
+        "loo_r": -0.43712558088069314
+      },
+      "catholyte:1/0": {
+        "n": 6,
+        "slope": 0.6225823277798925,
+        "intercept": -3.7281663977098454,
+        "loo_mae_V": 0.009784740905993088,
+        "loo_rmse_V": 0.011626735568634779,
+        "loo_r": 0.9953576611407445
+      },
+      "catholyte:2/1": {
+        "n": 6,
+        "slope": 0.47531157750814323,
+        "intercept": -3.9204114281895572,
+        "loo_mae_V": 0.06466097234701118,
+        "loo_rmse_V": 0.07268471794909334,
+        "loo_r": 0.899857981698721
+      }
+    },
+    "prospective_tier2": {
+      "n": 30,
+      "mae_V": 0.2255,
+      "rmse_V": 0.3023,
+      "bias_V": -0.0163,
+      "r": 0.986,
+      "by_family": {
+        "acridan (p-type)": {
+          "n": 2,
+          "mae_V": 0.2002,
+          "bias_V": -0.2002
+        },
+        "carbazole (p-type)": {
+          "n": 4,
+          "mae_V": 0.2865,
+          "bias_V": -0.2865
+        },
+        "dialkoxybenzene (p-type)": {
+          "n": 6,
+          "mae_V": 0.2309,
+          "bias_V": -0.2309
+        },
+        "fluorenone (n-type)": {
+          "n": 2,
+          "mae_V": 0.7785,
+          "bias_V": 0.7785
+        },
+        "phenazine (p-type)": {
+          "n": 3,
+          "mae_V": 0.174,
+          "bias_V": 0.174
+        },
+        "phenothiazine (p-type)": {
+          "n": 5,
+          "mae_V": 0.0766,
+          "bias_V": -0.0432
+        },
+        "phenoxazine (p-type)": {
+          "n": 6,
+          "mae_V": 0.1043,
+          "bias_V": -0.0276
+        },
+        "quinone (n-type)": {
+          "n": 1,
+          "mae_V": 0.0556,
+          "bias_V": 0.0556
+        },
+        "quinoxaline (n-type)": {
+          "n": 1,
+          "mae_V": 0.6894,
+          "bias_V": 0.6894
+        }
+      }
+    }
+  },
+  "tier2_catholyte_promoted": 20,
+  "tier2_catholyte_wall_h": 1.79,
+  "tier2_catholyte_gpu_h": 5.23,
+  "tier2_catholyte_h100_gpu_h_per_cand": 0.26,
+  "tier2_catholyte_gpu_utilization_pct": 97.4,
+  "tier2_catholyte_2e_in_window": 9,
+  "tier2_anolyte_promoted": 13,
+  "tier2_anolyte_completed_clean_2e": [
+    "enum_aq_2o_6nme2"
+  ],
+  "tier2_anolyte_held_qc": [
+    "enum_qx_6o_23ome"
+  ],
+  "tier2_anolyte_1e_in_window": [
+    "enum_fl_2o_7ome",
+    "enum_fl_2o_7nme2"
+  ],
+  "end_to_end_h100_gpu_h_est": 16.7,
+  "brute_force_h100_gpu_h_est": 156.0,
+  "speedup_factor_est": 9.3,
+  "fc_ref_tier": "legacy_gfn2_gas_rrho (matched to xTB-tier molecules)",
+  "tier2_catholyte_borderline_2e_E2_2p0_to_2p4V": 10,
+  "xtb_imag_mode_audit": {
+    "baseline_92": {
+      "states": 273,
+      "n_imag_gt_0": 15,
+      "n_imag_none": 5,
+      "max_n_imag": 2
+    },
+    "tier2_30": {
+      "states": 90,
+      "n_imag_gt_0": 3,
+      "n_imag_none": 1,
+      "max_n_imag": 2
+    }
+  }
+}

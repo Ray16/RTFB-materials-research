@@ -632,7 +632,7 @@ def check(gid, state):
                 previous_raw = json.loads((previous / "result.json").read_text())
                 previous_raw.update(spin_validation_status="validated", spin_validation_report=str(path))
                 atomic_json(previous / "result.json", previous_raw)
-                from redox.properties.reorg import _couples, _cross_energy_gas
+                from redox.properties.reorg import _couples, _cross_energy
 
                 for o, r_state in _couples(gid):
                     if state not in (o[0], r_state[0]):
@@ -640,9 +640,11 @@ def check(gid, state):
                     report.setdefault("cross_refresh", [])
                     for species, at_state in [(o, r_state[0]), (r_state, o[0])]:
                         try:
-                            value = _cross_energy_gas(gid, species[0], species[1], species[2], at_state, "gpu")
+                            geom_path = DFT / gid / at_state / "opt.xyz"
+                            entry = _cross_energy(gid, species[0], species[1], species[2], geom_path, "gpu", tag=f"{at_state}_min")
                             report["cross_refresh"].append(
-                                dict(species=species[0], at=at_state, status="computed", e_gas_eV=value)
+                                dict(species=species[0], at=at_state, status="computed",
+                                     e_smd_eV=entry.get("e_smd_eV"), e_gas_eV=entry.get("e_gas_eV"))
                             )
                         except Exception as exc:
                             report["cross_refresh"].append(

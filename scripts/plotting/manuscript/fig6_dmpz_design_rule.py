@@ -166,7 +166,7 @@ def make_fig6(data):
 
     ax.set_ylim(-1.75, ytop + 1.55)
     ax.set_xlim(-0.12, 1.16)
-    ax.set_xlabel("Redox potential, E vs Fc/Fc⁺ (V)", fontsize=FS)
+    ax.set_xlabel(r"Redox potential, $E$ vs Fc/Fc$^+$ (V)", fontsize=FS)
     ax.set_title("DMPZ catholyte design rule: two opposite-sign handles",
                  fontsize=FS + 2, pad=18)
     ax.tick_params(axis="x", labelsize=FS)
@@ -224,8 +224,8 @@ def make_fig6b(data):
             f"grafted DMPZ series: {_fmt(lo)} to {_fmt(hi)} V",
             ha="center", va="bottom", fontsize=FS, color="#333333")
 
-    ax.set_xlabel("Redox potential, E vs Fc/Fc⁺ (V)", fontsize=FS)
-    ax.set_ylabel("Usable capacity (mAh g⁻¹, active mass)", fontsize=FS)
+    ax.set_xlabel(r"Redox potential, $E$ vs Fc/Fc$^+$ (V)", fontsize=FS)
+    ax.set_ylabel(r"Usable capacity (mAh g$^{-1}$, active mass)", fontsize=FS)
     ax.set_title("Catholyte sub-space populated by a structured DMPZ family",
                  fontsize=FS + 2, pad=14)
     ax.tick_params(axis="both", labelsize=FS)

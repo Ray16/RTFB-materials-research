@@ -1,6 +1,6 @@
 # A validated, reproducible pipeline for screening graftable redox motifs for non-aqueous organic redox flow batteries
 
-_Draft v0 (JCIM target), last updated 2026-11-18. Remaining **[TODO]** markers are author and publisher metadata only: the SI and data DOIs, author list, contributions, funding, and competing interests._
+_Draft v0 (JCIM target), last updated 2026-11-27. Remaining **[TODO]** markers are author and publisher metadata only: the SI and data DOIs, repository release tag, author list, contributions, funding, and competing interests._
 
 ---
 
@@ -15,14 +15,28 @@ acetonitrile), capacity, and reorganization energies with density functional
 theory (DFT), and checks every redox state before ranking. Tested without any fitting on 39 measured
 potentials (30 molecules, 7 studies), the computed potentials have a mean absolute
 error (MAE) of 0.247 V, most of it a shared offset of +0.19 V, so rankings are more
-reliable than absolute values. Applied to 91 candidates, the pipeline shows that
+reliable than absolute values. Applied to an initial pool of 91 candidates, the pipeline shows that
 the options are dominated by anolytes (85 anolytes, 6 catholytes). Grafted
 5,10-dihydrophenazines fill part of the empty catholyte region. A series that
 changes one substituent at a time gives a simple rule: electron-withdrawing groups
 on the nitrogen not attached to the polymer raise the potential, and
-electron-donating groups on the ring lower it.
-Pairing these catholytes with anolytes from the pool gives proposed cells of about
-1.7–1.9 V after correcting for each family's measured error. The code, worked
+electron-donating groups on the ring lower it. To acquire a balanced 223-candidate
+design space across 13 families without brute-force DFT cost, we couple this
+baseline pool to a gap-driven three-tier acquisition funnel: systematic
+enumeration of 131 additional Merrifield grafts, Tier-1 UMA-S-1.2.1 surrogate
+screening (with a ±0.30 V Pareto margin and per-family diversity anchors, cutting
+end-to-end GPU cost by ~9×), and Tier-2 fast solvated DFT+SMD on promoted leads.
+This expands the quality-checked two-electron catholyte pool to 22 candidates
+strictly inside the raw +2.0 V MeCN/TBAPF₆ anodic limit across five families—plus
+10 borderline catholytes (raw E₂ = +2.00 to +2.40 V) expected to lie inside the
+window once the systematic +0.37–0.55 V catholyte second-wave bias is accounted
+for—highlighting 3,7-blocked 3,7-difluorophenothiazine (+1.16 V, 152.5 mAh g⁻¹),
+grafted phenoxazines (+1.08 to +1.30 V, up to 179 mAh g⁻¹), and 2,7-dicyano
+dihydrophenazine (+0.88 V), alongside a higher-capacity anthraquinone anolyte
+(−1.54 V xTB tier; −1.69 V native DFT-frequency tier). Pairing these leads gives
+proposed cells of about 1.7–1.9 V for the DMPZ series, 2.64 V for the
+3,7-blocked difluorophenothiazine/anthraquinone pair, and up to ~2.6–2.9 V
+(bias-corrected) for the phenoxazine/anthraquinone pairs. The code, worked
 examples, and tests are released.
 ---
 
@@ -122,16 +136,23 @@ From series that differ by a single substituent we extract a simple design rule:
 electron-withdrawing N′-substituents raise the potential, and electron-donating
 ring groups lower it. This rule places candidates in the previously empty catholyte region,
 at computed potentials of +0.2 to +0.6 V versus Fc (probably about 0.3 V lower in
-experiment; the +0.2 V member was added after the 91-candidate pool was fixed). Pairing these catholytes
-with anolytes from the pool suggests non-aqueous full cells of about 1.7–1.9 V; we stress
-that these are computational proposals, not demonstrations of capacity, cycling,
-crossover, or synthetic feasibility. The remainder of the paper is organized as
-follows. We first describe the grafted-molecule model and the nine-stage pipeline,
-including its two levels of thermal correction (a cheap one for the whole pool and
-a more expensive one for confirming leads) and its automatic quality checks. We then
-present the test against experiment, apply the pipeline to the 91-candidate pool and its Pareto
-fronts, and finally present the DMPZ catholyte family and the proposed full
-cells, before closing with the method's limitations and outlook.
+experiment; the +0.2 V 2,7-dimethoxy member was added after the 91-candidate pool
+was frozen, bringing the scored table to 92 rows). Pairing these catholytes with anolytes from the pool suggests non-aqueous full
+cells of about 1.7–1.9 V for the DMPZ series; coupling the pipeline to a
+gap-driven three-tier acquisition funnel (UMA-S-1.2.1 surrogate to fast
+solvated DFT+SMD) expands the unified ledger to 223 candidates across 13
+families and identifies higher-voltage phenothiazine and phenoxazine/anthraquinone
+pairings reaching 2.6–2.9 V (bias-corrected). We stress that these are
+computational proposals, not demonstrations of capacity, cycling, crossover, or
+synthetic feasibility. The remainder of the paper is organized as follows. We
+first describe the grafted-molecule model and the nine-stage pipeline, including
+its two levels of thermal correction (a cheap gas-phase xTB tier for the whole
+pool and a solution-DFT frequency tier for confirming leads), its automatic
+quality checks, and the three-tier acquisition funnel. We then present the test
+against experiment, apply the pipeline to the 91-candidate pool and its Pareto
+fronts, present the DMPZ catholyte family, the 223-candidate multi-tier
+expansion, and the proposed full cells, before closing with the method's
+limitations and outlook.
 
 ---
 
@@ -173,12 +194,14 @@ polymer repeat unit.
 For each motif, RDKit [RDKit] generates a set of 3D conformers, which are ranked
 with a force field. Each redox state is then pre-optimized in the gas phase with
 UMA (model uma-s-1p2p1) [Wood 2025], a machine-learned interatomic potential (MLIP)
-that accounts for charge and spin. UMA is used only to choose good starting
-structures (*seeds*) for DFT; it never supplies a solvated energy. In this study up to three seeds per redox state were carried into DFT, and the
-lowest-energy result was kept. Three seeds were used for 262 of the 274 states of
-the 92 scored candidates (the 91-candidate pool plus one DMPZ added later; see
-Results); the code's default is one seed. The choice of seed matters: of the 268
-states with more than one seed, the
+that accounts for charge and spin, to select the preliminary spin multiplicity and
+seed geometry; UMA never supplies a solvated energy. In the baseline pool, up to
+three conformer seeds per redox state were carried into xTB-ALPB and DFT+SMD, and
+the lowest-energy result was kept (single-minimum selection without Boltzmann
+ensemble weighting; 262 of the 274 states of the 92 scored candidates used three
+seeds, while the released code's default is one UMA-relaxed seed, and multi-seed
+runs now retain the UMA-relaxed seed first alongside distinct force-field
+conformers). The choice of seed matters: of the 268 states with more than one seed, the
 seeds end within 5 meV of each other in 154, but differ by more than 25 meV in 62
 and by more than 0.1 eV in 11 (SI S10). An optional scan of the ring–ring torsion is
 available for flexible molecules.
@@ -234,18 +257,23 @@ chosen.
 ### Thermal corrections: two tiers
 
 Free energies are G = E_SMD + G_thermal, where E_SMD is the production energy in
-solvent. Two levels of thermal correction are used. The **xTB tier**, used for the whole pool, is a GFN2-xTB (a fast semiempirical
-tight-binding method)
+solvent. Two levels of thermal correction are used. The **xTB tier**, used for the whole pool, is a **gas-phase** GFN2-xTB
 rigid-rotor–harmonic-oscillator (RRHO) correction at 298.15 K, computed on the
-DFT+SMD geometry: G_thermal = ZPE + H_thermal − TS, with ZPE the zero-point energy.
-It is cheap enough to apply identically to every molecule and state, and much of it
-cancels in the energy *differences* we report. On the experimental benchmark it is
-no less accurate than the second tier: re-scoring the 39 benchmark potentials with
-it, with all electronic energies unchanged, gives an MAE of 0.232 V instead of
-0.247 V (Results). The second tier, the **DFT-frequency tier**, computes the
+fixed DFT+SMD geometry: G_thermal = ZPE + H_thermal − TS, with ZPE the zero-point energy.
+Because the DFT+SMD geometry is not a gas-phase GFN2-xTB stationary point, a small
+fraction of states exhibit gas-phase xTB imaginary modes (15 of 273 baseline-pool
+states and 3 of 90 expanded Tier-2 states; SI S12), which are flagged for review
+rather than blocking ranking. On the experimental benchmark this tier is no less
+accurate than the second tier: re-scoring the 39 benchmark potentials with it,
+with all electronic energies unchanged, gives an MAE of 0.232 V instead of 0.247 V
+(Results). However, for doubly charged grafted leads (especially gas-phase-unbound
+dianions), gas-phase xTB can soften vibrational modes relative to solution DFT and
+shift E₂ by 0.10–0.21 V (Results, SI S12); the released code also supports an
+opt-in `--alpb` solvated xTB Hessian option for new screens. The second tier, the **DFT-frequency tier**, computes the
 vibrational frequencies with DFT in solvent (r²SCAN-D4/def2-SVP(D)/SMD). It accepts
 a structure only if it is a true energy minimum, adds a spin-degeneracy term, and
-treats low-frequency vibrations with a quasi-RRHO (qRRHO) model [Grimme 2012]. It needs a GPU and much disk space, so
+treats low-frequency vibrations with a projected internal-mode quasi-RRHO (qRRHO)
+model [Grimme 2012]. It needs a GPU and much disk space, so
 it is used to *confirm* leads rather than across the pool. The xTB tier has no
 spin-degeneracy term (−k_BT ln m for multiplicity m). Because the ferrocenium
 reference is a doublet, this omission shifts every two-electron mean potential by the
@@ -254,7 +282,8 @@ when its product is the doublet and not at all when its reactant is, so the spac
 between the two waves narrows by 36 mV. If a state lacks either
 its production energy or a valid thermal correction, its couple is marked
 incomplete; electronic energies alone are never used instead. A molecule and the
-ferrocene reference must use the same thermal tier, or the couple is flagged.
+ferrocene reference must use the same thermal tier (4.3553 V for the xTB tier;
+4.3792 V for the projected native DFT-frequency tier), or the couple is flagged.
 
 ### Derived properties (kept separate)
 
@@ -343,6 +372,41 @@ is deliberately **no weighted-sum score**: it would need arbitrary weights and
 would change whenever the candidate set changes. The front and the raw values are
 reported instead.
 
+### Multi-tier data acquisition (UMA surrogate to fast DFT)
+
+To acquire a broad, balanced library across both pools without running multi-seed
+DFT on clearly dominated interior candidates, the pipeline organizes candidate
+acquisition into a three-tier funnel tracked in one unified campaign ledger
+(`redox.workflows.funnel`, `redox.screening.targeted_expansion`, and
+`redox.screening.surrogate`):
+
+1. **Tier 0 (Gap-driven enumeration and exact-graph gating).** Quantitative gap
+   analysis of the baseline DFT pool identifies under-represented pools and
+   families. Matched-comparison Merrifield grafts are then enumerated across
+   target scaffolds and substituents, validated for exact connectivity, charge,
+   and spin parity, deduplicated by InChIKey against all existing registries, and
+   filtered on neutral repeat-unit two-electron capacity (≥ 130 mAh g⁻¹) before
+   any GPU calculation starts.
+2. **Tier 1 (UMA-S-1.2.1 surrogate screen).** All redox states of the enumerated
+   candidates are relaxed in the gas phase with UMA-S-1.2.1, automatically
+   rejecting any state whose relaxed geometry violates input connectivity.
+   Per-charge-pair linear models (+2/+1, +1/0, 0/−1, −1/−2) calibrated on the
+   completed DFT pool predict each candidate's mean potential. To prevent false
+   negatives, Tier 1 promotes every candidate within ±0.30 V of its pool's
+   predicted Pareto front (anolytes and catholytes separate; backtested at 100%
+   Pareto-front recall on the baseline pool) plus at least the top two candidates
+   from every scaffold family (`min_per_family = 2`) so a novel family's solvation
+   offset can never prune it before DFT calibration.
+3. **Tier 2 (Fast solvated DFT+SMD and strict QC).** No candidate is admitted to
+   a reported Pareto front on UMA alone. Every Tier-1 survivor runs through the
+   same solvated DFT+SMD protocol (`r²SCAN-D4/def2-SVP(D)/SMD` → `ωB97M-V/def2-TZVPD/SMD`
+   + xTB thermal tier) and strict QC gate, using a single conformer seed
+   (`--nconf 1`, with optional automatic fallback to additional seeds on failure),
+   omitting qualitative λ_i cross points (`--skip-cross-points`), and scheduling
+   open-shell and larger states first across GPUs (longest-processing-time-first,
+   LPT). Final Pareto-front leads can then be promoted to Tier 3 (`--nconf 3`,
+   native DFT frequencies, and solution-phase λ_i via `--pareto-from`).
+
 ### Reproducibility and software
 
 Every stage is launched from a command registry: `motifs.commands()` gives the exact
@@ -352,7 +416,7 @@ assignment, thread limits, the xTB program, the number of conformer seeds, the
 thermal tier, and the return code and timing of every step. A resumed run must use
 the same inputs: new molecules may be added, but a changed molecule stops the run.
 Reproducibility is tested in two ways. Five worked examples (`examples/`) must
-reproduce stored results byte for byte, and a test suite (808 passing) checks the
+reproduce stored results byte for byte, and a test suite (847 passing) checks the
 code. The thermochemistry code, the xTB program, and the inputs of the worked
 examples are each checked against a stored SHA-256 hash before use, so any change
 to them is detected.
@@ -380,10 +444,10 @@ version that produced it.
 | Solvated pre-optimization | GFN2-xTB, ALPB(MeCN) warm start |
 | Production energy | ωB97M-V (with VV10 dispersion)/def2-TZVPD, **same diffuse basis for all charge states and Fc** |
 | Solvation model | SMD, acetonitrile (ε_s = 37.5, ε_op = 1.806, n = 1.344) |
-| SCF | RI-J density fitting; convergence 1 × 10⁻⁹; up to 200 iterations; open shells from two or more guesses, lowest kept |
+| SCF | RI-J density fitting; convergence 1 × 10⁻⁹; up to 200 iterations; RKS for singlets, UKS from two or more guesses for open shells, lowest kept |
 | Heavy-element treatment | def2 ECP for Z ≥ 37 |
-| Thermal correction, xTB tier (whole pool) | GFN2-xTB RRHO on the DFT+SMD geometry, 298.15 K |
-| Thermal correction, DFT-frequency tier (lead confirmation; benchmark) | DFT frequencies in solvent (r²SCAN-D4/def2-SVP(D)/SMD) with quasi-RRHO |
+| Thermal correction, xTB tier (whole pool) | Gas-phase GFN2-xTB RRHO on the fixed DFT+SMD geometry, 298.15 K (Fc/Fc⁺ = 4.3553 V) |
+| Thermal correction, DFT-frequency tier (lead confirmation; benchmark) | DFT frequencies in solvent (r²SCAN-D4/def2-SVP(D)/SMD) with projected internal-mode qRRHO (Fc/Fc⁺ = 4.3792 V) |
 | Free energy | G = E_SMD + G_thermal (one matched thermal definition per molecule and Fc) |
 | Temperature | 298.15 K (RT/F = 0.025693 V; Nernst slope 0.059159 V) |
 | Potential reference | Fc/Fc⁺, computed at the same level and thermal tier as the molecules |
@@ -450,7 +514,7 @@ bootstrap resampling of whole molecules, so that the waves of one molecule stay
 together (2000 replicates, random-number seed 20261021): the 95% interval is [0.213, 0.286] V for
 the MAE and [0.128, 0.257] V for the bias. Resampling whole studies instead, which
 gives wider intervals because there are only seven, yields [0.178, 0.306] V and
-[0.053, 0.285] V (SI). These are descriptive intervals for the observed panel, not
+[0.053, 0.285] V (SI S3). These are descriptive intervals for the observed panel, not
 prediction intervals for a new molecule.
 
 **At the pool's thermal tier.** We re-scored the same 39 potentials with the xTB
@@ -462,7 +526,7 @@ the two tiers, and by +0.003 V on average. The cheaper tier used for the pool is
 therefore no less accurate on this panel. Relative to the second reduction, the
 first reduction moves by −70 mV on average between the tiers; the missing
 spin-degeneracy term of the xTB tier (Methods) accounts for 36 mV of this. The re-scoring script and its record are
-in the SI (`scripts/validation/benchmark_tier_comparison.py`); recomputing the
+in SI S3 (`scripts/validation/benchmark_tier_comparison.py`); recomputing the
 DFT-frequency tier the same way reproduces every published potential exactly.
 
 **Interpretation.** The dominant error is a *systematic* positive offset, not scatter:
@@ -472,13 +536,20 @@ the bias (+0.19 V) is a large fraction of the MAE. Splitting the errors by wave 
 bias −0.064 V). These wave statistics are for the published
 benchmark (DFT-frequency tier). A shared offset does not change the order of candidates, so comparisons
 within a pool are more reliable than absolute values, and that is how the screen
-below is used. We do not attribute the offset to a single cause. A part of it could
-come from the ferrocene reference, which shifts every potential equally. But the spacing between the two waves of a molecule (E1 − E2) does not depend on
-the reference, and it is computed too wide (larger in magnitude than measured) in all nine molecules with
-two measured waves. A reference error alone therefore cannot
-explain the residuals. Errors
-in how solvation and ion pairing are treated for each charge state probably
-contribute.
+below is used. Two distinct physical effects contribute to the residuals. First,
+the computed absolute ferrocene reference (4.379 V at ωB97M-V/def2-TZVPD/SMD)
+sits ~0.24 V below published ωB97X-D3/SMD values in MeCN (4.618 V, `config/project.json`),
+which directly accounts for much of the shared +0.19 to +0.28 V positive offset.
+Second, the spacing between the two waves of a molecule (|E₁ − E₂|) does not
+depend on the ferrocene reference, yet it is computed too wide in all nine
+two-wave benchmark molecules by +0.19 to +0.70 V (mean +0.34 V; e.g., +0.35–0.38 V
+for 1,4-benzoquinones, +0.35 V for 3,7-dimethoxyphenothiazine, and +0.70 V for
+1,2-naphthoquinone). This systematic widening reflects continuum SMD
+under-solvation of doubly charged (±2) states relative to ±1 radicals and the
+absence of explicit counterion (TBA⁺/PF₆⁻) pairing. Consequently, raw computed
+disproportionation free energies (ΔG_disp = F·|E₁ − E₂|) systematically
+overestimate radical-intermediate stability by ~20–68 kJ mol⁻¹, and raw second-wave
+potentials (E₂) are pushed too close to the electrolyte stability limits.
 
 Three limits apply. The panel tests *free parent* molecules, not grafts or
 polymers. It contains no
@@ -500,7 +571,7 @@ BMEPZ check therefore implies
 that the absolute DMPZ potentials reported below are likely about 0.3 V too
 positive. The full record (per-state energies, thermal corrections, optimized
 geometries, and the ferrocene reference with the hashes of its source records) is
-provided in the SI and regenerated by `scripts/validation/bmepz_anchor.py`.
+provided in SI S4 and regenerated by `scripts/validation/bmepz_anchor.py`.
 
 **Figure 4.** The parity plot compares computed and experimental E_vs_Fc for all 39
 endpoints, colored by chemical family, with the 1:1 line and a ±0.25 V band (the
@@ -554,7 +625,7 @@ other candidate is at least as good on both and better on one (Methods). The
 smaller than that should be read as unresolved. We deliberately avoid any
 weighted-sum score, which would need arbitrary weights and would change whenever
 the candidate set changes. The front and the raw values are given instead
-(Figure 5; full table in the SI). Inner-sphere reorganization (λᵢ) is carried only
+(Figure 5; full table in SI S7). Inner-sphere reorganization (λᵢ) is carried only
 qualitatively and is not used in the ranking, for the reasons given in the Methods.
 
 Figure 5 presents the two Pareto panels side by side. The anolyte panel (85 candidates) is densely populated across a wide range of
@@ -624,7 +695,7 @@ Like every value in the pool, the Table 2 potentials use the ranking thermal tie
 (xTB RRHO). To confirm the catholyte design rule at the **DFT-frequency tier**
 (level-matched native Fc reference, 4.379 V), we ran solution-DFT Hessians on all
 six grafted DMPZ members and 3,7-dimethoxyphenothiazine
-(`manuscript/evidence/2026-11-23_dmpz_native_confirm/`).
+(`manuscript/evidence/2026-11-23_dmpz_native_confirm/`; SI S11).
 All seven catholytes pass every native minimum, gradient, symmetry, and
 finite-difference check on their neutral and radical-cation states; their first
 oxidation potentials (E₁) move by only −19 to +18 mV relative to the xTB tier,
@@ -634,23 +705,121 @@ members (N′-methyl, N′-(2-methoxyethyl), 2,7-dimethyl, and 2,7-dimethoxy) pa
 three states at the native tier, giving mean potentials of +0.52, +0.55, +0.35, and
 +0.25 V vs Fc — a uniform +0.048 to +0.077 V shift relative to the xTB tier (within
 the −0.06 to +0.11 V inter-tier spread measured on the benchmark) that preserves the
-ring-substitution design rule to 3 mV. The dication (`ox2`) Hessians of N′-ethyl and
-N′-(2,2,2-trifluoroethyl) DMPZ exceeded the 10⁻⁶ Ha/Bohr² symmetry threshold and
-were held automatically by the QC gate, illustrating per-state gating in practice.
+ring-substitution design rule to 3 mV. The dication (`ox2`) Hessians of N′-ethyl
+DMPZ, N′-(2,2,2-trifluoroethyl) DMPZ, and 3,7-dimethoxyphenothiazine exceeded the
+10⁻⁶ Ha/Bohr² symmetry threshold and were held automatically by the QC gate,
+illustrating per-state gating in practice.
 The 91-candidate pool behind Figure 5 contains six catholytes (five DMPZ and one
 phenothiazine). The 2,7-dimethoxy DMPZ (E ≈ +0.21 V) was added after that pool was
 fixed, so the scored table has 92 rows. Figure 5 shows the 91-candidate pool; Figures
 6 and 7 also include this seventh catholyte.
 
+### Gap-driven multi-tier data acquisition across 13 families
+
+Because the baseline pool is heavily skewed toward anolytes (85 vs 6 catholytes,
+with only one phenothiazine and no phenoxazines), we applied the three-tier data
+acquisition pipeline (Methods) to systematically map 131 additional
+Merrifield-graftable two-electron motifs, bringing the unified campaign ledger to
+223 candidates across 13 families (108 anolytes, 115 catholytes; Figure 8, SI S12).
+First, six targeted calibration seeds (three phenoxazines, two 3,7-substituted
+phenothiazines, and 2,7-difluoro N′-ethyl DMPZ) were computed at full `nconf = 3`
+DFT+SMD quality (referenced to the same xTB-tier Fc/Fc⁺ = 4.3553 V as the
+baseline pool). All six passed strict QC (⟨S²⟩ = 0.768–0.772
+for `ox1`) and established clean, monotonic 3,7-substituent trends: phenoxazine
+spans +0.67 V (3,7-dimethoxy, 149.1 mAh g⁻¹) to +0.88 V (3,7-dimethyl, 163.7 mAh g⁻¹)
+to +1.08 V (unsubstituted N-(4-methylbenzyl)phenoxazine, 179.1 mAh g⁻¹), sitting
+50–130 mV below exact-matched phenothiazines while gaining 6–8 mAh g⁻¹ in active
+capacity, whereas 3,7-difluorophenothiazine reaches +1.16 V (152.5 mAh g⁻¹).
+
+Next, 125 systematically enumerated grafts (102 catholytes across DMPZ 2D
+additivity grids, phenoxazines, phenothiazines, carbazoles, acridans, and
+1,4-dialkoxybenzenes; 23 low-potential anolytes across EDG-anthraquinones,
+benzothiadiazoles, quinoxalines, fluorenones, and PMDI) entered Tier-1 UMA-S-1.2.1
+screening. UMA's connectivity gate automatically rejected three unstable
+1,2,4,5-tetraalkoxybenzene dications (`connectivity_mismatch` in `ox2`). Across
+the 178 baseline couples, pooled per-charge-pair linear surrogates give
+leave-one-out correlations of r = 0.96 for +2/+1 (MAE 0.14 V) and +1/0 (MAE
+0.10 V; Figure 8a). Because +2/+1 and +1/0 pool viologen anolytes (−0.6 to −1.0 V)
+with catholytes (+0.2 to +0.8 V), we also report within-pool LOO metrics (SI S12):
+within catholytes alone (n = 6), LOO accuracy remains tight (+1/0: r = 0.995, MAE
+0.010 V; +2/+1: r = 0.900, MAE 0.065 V), whereas within viologen anolytes alone
+(n = 18–19) +2/+1 rank correlation is weak (r = −0.44, MAE 0.13 V). Prospectively
+evaluated on all 30 newly scored Tier-2 candidates (SI S12), the Tier-1 surrogate
+achieves overall r = 0.986 and MAE = 0.226 V: tight on in-domain and close-analog
+catholytes (phenothiazine MAE 0.08 V, phenoxazine 0.10 V, phenazine 0.17 V) and
+within the ±0.30 V margin on novel catholyte scaffolds (acridan −0.20 V,
+dialkoxybenzene −0.23 V, carbazole −0.29 V), while exhibiting large systematic
+solvation offsets on novel anolytes (quinoxaline +0.69 V, fluorenone +0.78 V)—
+directly validating why per-family diversity anchors (`min_per_family = 2`) are
+required alongside the ±0.30 V Pareto margin. Tier-1 pruned 79 of 99 evaluated
+catholytes (~80% savings) while promoting 20 catholytes and 13 anolytes to
+Tier-2 fast DFT+SMD.
+
+All 20 promoted catholytes passed Tier-2 DFT+SMD convergence, connectivity, and
+spin QC (⟨S²⟩ = 0.766–0.793). Applying the strict raw TBAPF₆/MeCN anodic window
+(E₂ ≤ +2.0 V, matched xTB-tier Fc = 4.3553 V) yields 9 additional two-electron
+catholytes (expanding the strict raw 2e catholyte pool from 7 to 22 across five
+families; Figure 8b, SI S12), while 10 additional promoted catholytes sit in a
+borderline band (raw E₂ = +2.002 to +2.398 V, including 3,7-dicyanophenothiazine
+at E₂ = +2.004 V, unsubstituted carbazole at +2.015 V, and 2,8-/3,7-dicyanophenoxazines
+at +2.069/+2.125 V). Because catholyte second oxidations carry a systematic
++0.37–0.55 V positive bias (Results, Validation), these borderline candidates are
+expected to lie well inside the experimental +2.0 V MeCN window; we therefore
+flag them explicitly rather than discarding them on a brittle raw cutoff. Among
+the strict-window leads, 3,7-disubstituted (para-blocked) heterocycles provide
+the strongest combination of high voltage and oxidative-coupling protection:
+N-(4-methylbenzyl)-3,7-difluorophenothiazine (+1.16 V, E₂ = +1.62 V, 152.5 mAh g⁻¹),
+3,7-dimethylphenothiazine (+0.93 V, 156.1 mAh g⁻¹), 3,7-dimethylphenoxazine
+(+0.88 V, 163.7 mAh g⁻¹), and N′-methyl-2,7-dicyano DMPZ (+0.88 V, E₂ = +1.32 V,
+147.9 mAh g⁻¹). Unsubstituted N-(4-methylbenzyl)phenoxazine (+1.08 V, E₂ = +1.64 V,
+179.1 mAh g⁻¹) and mono-substituted 3-cyanophenoxazine (+1.30 V, E₂ = +1.87 V,
+165.2 mAh g⁻¹) and 3-cyanophenothiazine (+1.30 V, E₂ = +1.77 V, 157.4 mAh g⁻¹)
+push the raw voltage–capacity frontier further, but carry an unblocked C7 position
+para to nitrogen and therefore face elevated risk of oxidative dimerization or
+nucleophilic attack on the dication unless 7-substituted. On the anolyte side,
+Tier-2 DFT+SMD identified 2-(4-methylbenzyloxy)-6-(dimethylamino)anthraquinone
+as a QC-clean two-electron anolyte at −1.54 V vs Fc (matched xTB tier) and
+139.8 mAh g⁻¹, matching the baseline ether-PMDI voltage (−1.54 V) while gaining
++7.3 mAh g⁻¹ in active capacity (139.8 vs 132.5 mAh g⁻¹), while automatically
+flagging unstable small-ring benzothiadiazole/fluorenone/quinoxaline dianions
+(gradient non-convergence, coverage hold, or E₂ < −3.0 V).
+
+To confirm the three new headline full-cell leads at full Tier-3 rigor, we ran
+canonical projected native solution-phase DFT vibrational frequencies
+(`r²SCAN-D4/def2-SVP(D)/SMD`, matched projected native Fc/Fc⁺ = 4.3792 V)
+and quantitative solution-phase SMD four-point inner-sphere reorganization energies
+(`λ_i`, all four points evaluated in SMD MeCN) on N-(4-methylbenzyl)phenoxazine,
+N-(4-methylbenzyl)-3-cyanophenoxazine, and
+2-(4-methylbenzyloxy)-6-(dimethylamino)anthraquinone (SI S12). All nine redox states
+passed derivative-checked native thermochemistry as verified true minima (0 imaginary
+modes; lowest frequency +11.1 to +39.6 cm⁻¹; maximum gradient ≤ 7.5 × 10⁻⁵ Ha Bohr⁻¹).
+Native DFT-frequency potentials remain cleanly inside the TBAPF₆/MeCN window
+(+1.13 V with E₁/E₂ = +0.52/+1.74 V for unsubstituted phenoxazine; +1.34 V with
+E₁/E₂ = +0.75/+1.94 V for 3-cyanophenoxazine; −1.69 V with E₁/E₂ = −1.26/−2.11 V
+for 6-dimethylamino-2-benzyloxyanthraquinone). Notably, the anthraquinone dianion
+shifts by −0.21 V on E₂ (−1.90 V xTB tier vs −2.11 V native solution-DFT) because
+gas-phase GFN2-xTB softens the unbound dianion relative to solution DFT,
+illustrating why Tier-3 native solution-DFT confirmation is required for final
+leads. All six half-reactions exhibit low solution-phase inner-sphere
+reorganization energies (λ₁/λ₂ = 0.118/0.125 eV for unsubstituted phenoxazine,
+0.114/0.110 eV for 3-cyanophenoxazine, and 0.187/0.191 eV for
+6-dimethylamino-2-benzyloxyanthraquinone).
+
 ### Proposed non-aqueous full cells
 
-Because every potential in both pools is on the same Fc scale, candidates can be
-paired directly, and a nominal cell voltage read off as E(catholyte) − E(anolyte)
-(Figure 7). Table 3 gives four example pairings, from the mean potentials in the
-scored table.
+Because every potential in both pools is on the same matched Fc scale (4.3553 V
+at the xTB tier), candidates can be paired directly, and a nominal cell voltage
+read off as E(catholyte) − E(anolyte) (Figure 7). Table 3 gives seven example
+pairings, combining four baseline DMPZ cells with three high-voltage pairings
+from the multi-tier acquisition above (including the 3,7-blocked
+difluorophenothiazine lead alongside the higher-voltage phenoxazine leads).
 
-**Table 3.** Proposed full cells. The bias correction subtracts each family's
-measured error at the pool's thermal tier (see text).
+**Table 3.** Proposed full cells (all half-cell potentials at the matched xTB
+tier, Fc/Fc⁺ = 4.3553 V). The bias correction subtracts each family's measured
+error at the pool's thermal tier (see text; phenothiazine uses the benchmark
+family bias of +0.296 V, and phenoxazine uses the measured 10-methylphenoxazine
+E₁-only parent anchor bias of +0.225 V against experiment in MeCN [Yan 2022],
+SI S12—note that phenoxazine E₂ bias is uncalibrated and likely larger, ~+0.35–0.55 V).
 
 | Catholyte | Anolyte | Cell (V) | Corrected (V) |
 |---|---|---:|---:|
@@ -658,18 +827,28 @@ measured error at the pool's thermal tier (see text).
 | N′-methyl DMPZ (+0.47 V) | 1-(4-methylbenzyloxy)anthraquinone (−1.48 V) | 1.95 | 1.89 |
 | N′-ethyl DMPZ (+0.43 V) | ether-tethered pyromellitic diimide (−1.54 V) | 1.97 | 1.72 |
 | N′-(2,2,2-trifluoroethyl) DMPZ (+0.62 V) | ether-tethered pyromellitic diimide (−1.54 V) | 2.17 | 1.92 |
+| N-(4-methylbenzyl)-3,7-difluorophenothiazine (+1.16 V, 3,7-blocked) | 2-(4-methylbenzyloxy)-6-(dimethylamino)anthraquinone (−1.54 V) | 2.70 | 2.64 |
+| N-(4-methylbenzyl)phenoxazine (+1.08 V, unblocked C3/C7) | 2-(4-methylbenzyloxy)-6-(dimethylamino)anthraquinone (−1.54 V) | 2.61 | 2.63 |
+| N-(4-methylbenzyl)-3-cyanophenoxazine (+1.30 V, unblocked C7) | 2-(4-methylbenzyloxy)-6-(dimethylamino)anthraquinone (−1.54 V) | 2.84 | 2.86 |
 
 Computed potentials are too positive on both sides of the cell, so the two errors
 partly cancel: the error in a cell voltage is the catholyte family's bias minus the
 anolyte family's bias. The
 correction therefore subtracts each family's measured bias at the pool's thermal
-tier: +0.30 V for DMPZ (the BMEPZ check), +0.24 V for quinones, and +0.05 V for
-imides (benchmark). For the anthraquinone pairs the two biases nearly cancel, so the cell
-voltage barely changes. For the pyromellitic-diimide pairs they do not: the imide
-bias is small, so the correction lowers those cells by about 0.25 V. Taken
-together, the proposed cells lie at about 1.7–1.9 V. The design rule above makes
-the voltage adjustable: catholyte and anolyte potentials can be shifted
-independently.
+tier: +0.30 V for DMPZ (the BMEPZ check), +0.296 V for phenothiazines (benchmark),
++0.225 V for phenoxazine (the 10-methylphenoxazine parent anchor: computed E₁ =
++0.475 V vs measured +0.250 V in MeCN [Yan 2022]; note this calibrates E₁ only,
+as E₂ of unsubstituted 10-methylphenoxazine is chemically irreversible, so the
+true 2e phenoxazine cell voltages may sit ~0.10–0.15 V lower), +0.24 V for
+quinones, and +0.05 V for imides (benchmark). For the anthraquinone pairs (with
+DMPZ, phenothiazine, or phenoxazine) the two biases nearly cancel (within 15–60 mV),
+so the cell voltage barely changes. For the pyromellitic-diimide pairs they do
+not: the imide bias is small, so the correction lowers those cells by about
+0.25 V. Taken together, the proposed DMPZ cells lie at about 1.7–1.9 V, the
+3,7-blocked difluorophenothiazine/anthraquinone cell reaches 2.64 V, and the
+phenoxazine/anthraquinone pairings reach 2.63–2.86 V (bias-corrected, subject to
+the E₂ and C7-blocking caveats above). The design rule above makes the voltage
+adjustable: catholyte and anolyte potentials can be shifted independently.
 
 We state the limitation plainly. A cell voltage computed from two half-cell
 potentials is a **proposal**, not a demonstrated device. It says nothing about
@@ -692,7 +871,7 @@ and thermal correction. Table 4 summarizes the measured cost of five of the graf
 SMILES string (a text encoding of the structure) to a ranked property record, with
 three redox states (neutral, radical cation, dication) and three conformer seeds
 per state. The
-per-run records are in `manuscript/tables/throughput_measured.csv`, regenerated by
+per-run records are in `manuscript/tables/throughput_measured.csv` (SI S8), regenerated by
 `scripts/validation/throughput_report.py`.
 
 **Table 4.** Measured per-candidate cost (GPU-minutes; one task per GPU, two CPU
@@ -738,9 +917,21 @@ the selected seed, instead of for every seed. The resulting energies agree with 
 previous per-seed route to within 10⁻¹² Ha, the level of run-to-run floating-point
 noise. In the measured DMPZ runs this removes an estimated 13–15% of DFT time. Third, the inner-sphere cross points, which feed a
 property reported only qualitatively, need be computed only for candidates that
-reach a Pareto front. Together these would remove an estimated 20–35% of
+reach a Pareto front (supported directly by `--pareto-from` in the released
+reorganization module). Together these would remove an estimated 20–35% of
 per-candidate GPU time; this is an estimate from the measured component times, not
-yet a measurement. Reducing the number of conformer seeds is not free. Across all 292 multi-seed
+yet a measurement. In addition, the released scheduler prioritizes open-shell and
+larger states first across GPUs (longest-processing-time-first) and supports
+CPU-only pre-optimization caching and single-seed dispatch to reduce multi-GPU
+tail latency. Measured directly on the 20-candidate Tier-2 catholyte batch across
+three H100 GPUs (`--nconf 1`, `--skip-cross-points`, two-guess radical SCF,
+winner-only gas SP, four CPU threads per worker), this configuration completed in
+1.79 h wall time (5.23 H100 GPU-h total, or 0.26 H100 GPU-h per candidate — 4.8×
+faster per candidate than the Table 4 H100 baseline) at 97.4% multi-GPU
+utilization. Combined with Tier-1 UMA-S-1.2.1 pruning (~8 H100 GPU-h for 125
+candidates), end-to-end screening of the 125-candidate library required ~16.7 H100
+GPU-h versus ~156 H100 GPU-h for brute-force multi-seed DFT (~9.3× fewer
+GPU-hours). Reducing the number of conformer seeds is not free. Across all 292 multi-seed
 states in the stored records (not only the pool), using only the first seed would
 have left 37 states more than 25 meV above the best seed's energy, and in 8 states
 the first seed failed outright.
@@ -767,56 +958,73 @@ the front.
 ## Conclusions
 
 We have presented a reproducible computational pipeline for screening redox
-molecules to be grafted onto Merrifield-type polymers, and applied it to 91
-candidates for non-aqueous organic redox flow batteries. The contribution is the
+molecules to be grafted onto Merrifield-type polymers, applied it to a baseline
+pool of 91 candidates and an expanded 223-candidate multi-tier campaign across
+13 families for non-aqueous organic redox flow batteries. The contribution is the
 method rather than any one molecule. The pipeline models each molecule as it is
 attached, with a 4-methylbenzyl cap standing in for the polymer. It computes every
 redox state at one level of theory (ωB97M-V/def2-TZVPD with SMD in acetonitrile)
-and reports potentials against ferrocene, together with capacity and
-reorganization energies. Before ranking, it checks every redox state for
-structure, spin, protocol, and completeness: 269 of the pool's 271 states pass,
-and the two that do not are flagged and affect no front. Each property is reported
-separately, and candidates are ranked on Pareto fronts of voltage and capacity,
-anolytes and catholytes apart, with the potential uncertainty shown and no
-weighted-sum score.
+and reports potentials against a level- and thermal-tier-matched ferrocene
+reference (4.3553 V xTB tier; 4.3792 V canonical projected native DFT-frequency
+tier), together with capacity and reorganization energies. Before ranking, it
+checks every redox state for structure, spin, protocol, and completeness: 269 of
+the baseline pool's 271 states pass, and the two that do not are flagged and
+affect no front. Each property is reported separately, and candidates are ranked
+on Pareto fronts of voltage and capacity, anolytes and catholytes apart, with the
+potential uncertainty shown and no weighted-sum score.
 
 The applied results rest on a benchmark without any fitting. Across 39 endpoints
 (30 molecules, 7 studies) the computed potentials have a mean absolute error of
-0.247 V and a systematic bias of +0.19 V (0.232 V with the cheaper thermal tier
-used for the pool). Because the
-error is largely a shared offset, the pipeline ranks candidates more reliably than
-it places absolute potentials. The 91-candidate screen shows a strongly
-anolyte-dominated space (85 anolyte / 6 catholyte; 89 of 91 are two-electron
-couples). Grafted 5,10-dihydrophenazine two-electron catholytes fill part of the sparse
-catholyte region. A series that changes one substituent at a time gives a simple
-design rule: electron-withdrawing N′-substituents raise the potential
-(2,2,2-trifluoroethyl to a computed +0.62 V vs Fc), while electron-donating ring
-groups lower it (2,7-dimethyl to +0.30 V, 2,7-dimethoxy to +0.21 V). A check against the measured parent compound suggests
-these absolute potentials are about 0.3 V too high. Pairing these catholytes with
-quinone and imide anolytes from the pool gives proposed cells of about 1.7–1.9 V
-after correcting for each family's measured bias.
+0.247 V and a systematic bias of +0.19 V (0.232 V with the cheaper gas-phase xTB
+thermal tier used for the pool). Because the error is largely a shared offset,
+the pipeline ranks candidates more reliably than it places absolute potentials,
+while wave spacing |E₁ − E₂| is systematically widened by +0.19 to +0.70 V due to
+continuum under-solvation of ±2 ions and absent counterion pairing. The 91-candidate
+screen shows a strongly anolyte-dominated space (85 anolyte / 6 catholyte; 89 of
+91 are two-electron couples). Grafted 5,10-dihydrophenazine two-electron catholytes
+fill part of the sparse catholyte region with a matched substituent rule (+0.21 to
++0.62 V vs Fc; ~0.3 V lower in experiment). Coupling this baseline to the
+three-tier acquisition funnel (UMA-S-1.2.1 surrogate with ±0.30 V Pareto margin
+and per-family diversity anchors → fast solvated DFT+SMD) expands the strict raw
+2e catholyte pool to 22 candidates across five families (plus 10 borderline
+candidates at raw E₂ = +2.00–2.40 V) at ~9.3× lower GPU cost, highlighting
+3,7-blocked 3,7-difluorophenothiazine (+1.16 V), grafted phenoxazines (+1.08 to
++1.30 V), and a 6-(dimethylamino)anthraquinone anolyte (−1.54 V xTB tier; −1.69 V
+native DFT-frequency tier). Pairing these leads gives proposed cells of about
+1.7–1.9 V for DMPZ, 2.64 V for 3,7-difluorophenothiazine/anthraquinone, and
+2.63–2.86 V (bias-corrected) for phenoxazine/anthraquinone pairs.
 
-These results are bounded by explicit limitations. The proposed full cells are
-proposals computed as the difference of two computed potentials; they are not
-demonstrated capacity, cycling, crossover, or synthetic feasibility, and a
-computed cell voltage does not establish any of these. A capped graft, a soluble
-parent, and an oligomer are three distinct models, and the capped graft is not
-the material. Inner-sphere reorganization (λ_i) is reported only qualitatively:
-the present values rest on gas-phase energies evaluated on SMD geometries from
-single conformers, so no kinetic or reversibility claim is drawn from them.
-Polymer chains carrying many grafts, interactions between neighboring grafts, and
-synthetic routes are
-out of scope for this study.
+These results are bounded by explicit methodological and chemical-space
+limitations. (i) The proposed full cells are proposals computed as the difference
+of two computed half-cell potentials; they do not establish cycling stability,
+Coulombic efficiency, membrane crossover, or synthetic feasibility, and unblocked
+C7 positions in mono- or unsubstituted phenoxazines remain vulnerable to
+oxidative coupling. (ii) Singlet dications and dianions (`mult = 1`) are treated
+with restricted Kohn–Sham (RKS) without broken-symmetry UKS stability scans, and
+conformer ranking uses single-minimum selection rather than Boltzmann free-energy
+weighting. (iii) A capped graft, a soluble parent, and an oligomer are three
+distinct models: through-space electrostatic repulsion between adjacent charged
+grafts, radical π-dimerization, and reduced local polymer dielectric permittivity
+(ε_local < 37.5) are not yet quantified in the monomer-cap model. (iv) Inner-sphere
+reorganization (λ_i) across the 91-candidate pool rests on gas-phase energies on
+SMD geometries (qualitative), whereas quantitative solution-phase SMD λ_i values
+are so far completed for the three Tier-3 headline leads. (v) High-value
+graftable multi-electron motifs not yet screened include tris(dialkylamino)cyclopropenium
+(TAC) oligomers, para-blocked tetraaryl-p-phenylenediamines (TPDs),
+tetrathiafulvalenes (TTFs), 1,2,4,5-tetrazines, and ambipolar verdazyl or Blatter
+radicals (which will directly exercise the pipeline's ambipolar symmetric-cell
+path).
 
-Three next steps follow. First, the measured cost breakdown shows where time can be
-saved without changing results; two such savings are already in the released code,
-and an MLIP pre-screen could cut the DFT load for larger, more varied libraries.
-Second, while the DFT-frequency confirmation tier now verifies the DMPZ design rule
-(all six E₁ couples and four complete two-electron couples), the two held dication
-Hessians and solution-phase λ_i values for the Pareto fronts remain to be completed
-with the current code. Third, the proposed cells need experimental tests. The code, worked
-examples, and test suite are released so that the reported numbers can be checked
-and extended independently.
+Four next steps follow: (1) complete explicit counterion-pairing (PF₆⁻/TBA⁺) and
+dimer/trimer Merrifield oligomer controls (using `redox.structures.oligomers`) to
+quantify the ±2 spacing bias and monomer-to-polymer truncation error; (2) add
+broken-symmetry singlet stability checks (`mf.stability(external=True)`) and
+Boltzmann conformer weighting on Tier-3 leads; (3) expand the library to the
+high-value blocked catholyte and ambipolar motifs listed above and finish the
+three held catholyte dication Hessians; and (4) synthesize and electrochemically
+test the 3,7-blocked phenothiazine/phenoxazine and DMPZ pairings. The code,
+worked examples, and test suite are released so that the reported numbers can be
+checked and extended independently.
 
 ---
 
@@ -839,7 +1047,12 @@ The Supporting Information (available free of charge at [TODO: DOI/URL]) contain
 - S8, the measured cost of each DFT state;
 - S9, software versions;
 - S10, further numbers quoted in the main text (seed statistics, the λ_o check,
-  basis-set sizes, and the UMA surrogate test).
+  basis-set sizes, and the UMA surrogate test);
+- S11, native DFT-frequency confirmation of all six grafted DMPZ catholytes and
+  3,7-dimethoxyphenothiazine (E₁, E₂, mean potentials, shifts relative to the xTB
+  tier, and per-state QC status);
+- S12, multi-tier data-acquisition summary and full DFT+SMD table for the 30 newly
+  scored catholyte and anolyte candidates from the 223-candidate unified campaign.
 
 Long tables are also provided as CSV files.
 
@@ -849,7 +1062,7 @@ Versioned code and curated metadata are maintained in the public project
 repository (https://github.com/Ray16/RTFB-materials-research). The release provides the `redox` command registry and five worked examples under
 `examples/` that rebuild stored scientific results without rerunning DFT (checked
 with `scripts/validation/check_refactor_oracles.py`). It also includes a test suite
-of 808 passing tests (1 skipped; `pytest tests -q`, run 2026-11-22) and a
+of 847 passing tests (1 skipped; `pytest tests -q`, run 2026-11-26) and a
 hash-checked thermochemistry code that the worked examples depend on. The worked
 examples exercise this code on earlier systems; the numbers of this paper are
 regenerated separately. Every figure and the SI are rebuilt from committed tables by
@@ -864,21 +1077,24 @@ Hessian jobs.
 
 ### Data availability
 
-The raw quantum-chemical records (geometries, energies, frequencies, and state
-metadata) for the candidate pool and the benchmark, about 270 GB in total including
-binary SCF checkpoints, are kept in a separate data tree that the code reads through
-a configurable data root. The archival deposition target is the compact set of final
-converged XYZ geometries, energies, frequencies, and state metadata for the scored
-pool and benchmark. The tables the figures are built from (the scored candidate pool,
-exact capped-graft SMILES, and outer-sphere estimates) are in the repository under
-`data/manuscript/`. The smaller records behind specific statements in this paper (the
-39-endpoint benchmark record, the BMEPZ check, the SCF-policy control, the benchmark
-re-scored at the pool's thermal tier, the readiness checks and the throughput
-measurements) are under `manuscript/evidence/` and `manuscript/tables/`. The
-raw-record archive does not yet have a public archival DOI; final deposition and
-author metadata remain to be supplied **[TODO: author to supply data DOI,
-repository release tag, author list, contributions, funding, and competing-
-interest statements]**.
+The full raw quantum-chemical working tree (geometries, energies, frequencies,
+binary SCF checkpoints, and state metadata; ~270 GB) is kept outside the git
+repository and read through a configurable data root (`REDOX_DATA_ROOT`). A
+regenerated, verified compact archival dataset (1,106 files, ~570 KB compressed
+without binary SCF checkpoints) covering all 92 scored candidates, all 30
+benchmark molecules, ferrocene, and the DMPZ/phenothiazine native DFT-frequency
+confirmations has been assembled and verified against the committed pool record
+(median |ΔG| = 0.81 meV), ready for public DOI deposition. The tables the figures
+are built from (the scored candidate pool, exact capped-graft SMILES, and
+outer-sphere estimates) are in the repository under `data/manuscript/`. The
+smaller records behind specific statements in this paper (the 39-endpoint
+benchmark record, the BMEPZ check, the SCF-policy control, the benchmark
+re-scored at the pool's thermal tier, the readiness checks, the native
+DFT-frequency catholyte confirmations, and the throughput measurements) are under
+`manuscript/evidence/` and `manuscript/tables/`. The compact archival dataset does
+not yet have a public archival DOI; final deposition and author metadata remain
+to be supplied **[TODO: author to supply data DOI, repository release tag, author
+list, contributions, funding, and competing-interest statements]**.
 
 ## References
 
@@ -922,5 +1138,6 @@ are used in the text; JCIM numbering will be applied at submission.*
 - **[Attanayake 2019]** Attanayake, N. H.; Kowalski, J. A.; Greco, K. V.; Casselman, M. D.; Milshtein, J. D.; Chapman, S. J.; Parkin, S. R.; Brushett, F. R.; Odom, S. A. Tailoring Two-Electron-Donating Phenothiazines To Enable High-Concentration Redox Electrolytes for Use in Nonaqueous Redox Flow Batteries. *Chem. Mater.* **2019**, *31* (12), 4353–4363. DOI: 10.1021/acs.chemmater.8b04770.
 - **[Daub 2021]** Daub, N.; Janssen, R. A. J.; Hendriks, K. H. Imide-Based Multielectron Anolytes as High-Performance Materials in Nonaqueous Redox Flow Batteries. *ACS Appl. Energy Mater.* **2021**, *4* (9), 9248–9257. DOI: 10.1021/acsaem.1c01490.
 - **[Gerken 2015]** Gerken, J. B.; Stahl, S. S. High-Potential Electrocatalytic O₂ Reduction with Nitroxyl/NOx Mediators: Implications for Fuel Cells and Aerobic Oxidation Catalysis. *ACS Cent. Sci.* **2015**, *1* (5), 234–243. DOI: 10.1021/acscentsci.5b00163.
+- **[Yan 2022]** Yan, Y.; Walser-Kuntz, R.; Sanford, M. S. Targeted Optimization of Phenoxazine Redox Center for Nonaqueous Redox Flow Batteries. *ACS Materials Lett.* **2022**, *4* (4), 733–739. DOI: 10.1021/acsmaterialslett.2c00050.
 - **[Wood 2025]** Wood, B. M.; Dzamba, M.; Fu, X.; Gao, M.; Shuaibi, M.; Barroso-Luque, L.; Abdelmaqsoud, K.; Gharakhanyan, V.; Kitchin, J. R.; Levine, D. S.; et al. UMA: A Family of Universal Models for Atoms. *arXiv* **2025**, arXiv:2506.23971. DOI: 10.48550/arXiv.2506.23971.
 - **[RDKit]** RDKit: Open-Source Cheminformatics Software, version 2026.03.5. https://www.rdkit.org (accessed 2026-11-18).

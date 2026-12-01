@@ -308,25 +308,18 @@ def _orbital_diag(mf, nunpaired):
 
 
 def _thermal_correction(atoms, charge, mult, xc=None, basis=None, disp=None,
-                        backend=None, temperature=298.15):
+                        backend=None, temperature=298.15, solvent: str | None = None):
     """Gibbs thermal free-energy correction (eV) from a GFN2-xTB Hessian (RRHO, 298.15 K).
 
     Returns dict(g_thermal_eV, zpe_eV, n_imag, freq_min_cm, thermal_method) so redox uses
     G = E_smd + g_thermal instead of the bare electronic energy. g_thermal is xtb's
     'G(RRHO) contrib.' = ZPE + H_thermal - T*S (the part of G beyond the electronic energy).
 
-    Why semi-empirical for the thermal term: (1) RRHO thermal corrections are nearly
-    independent of the electronic-structure method, so a cheap Hessian is standard practice
-    (DFT electronic energy + GFN2 thermal is a well-established composite); (2) gpu4pyscf's
-    UKS analytic Hessian is numerically BROKEN in this version (it inflates open-shell
-    frequencies ~2x -> corrupt ZPE), so DFT Hessians are not a safe option for the radical
-    states that dominate this dataset. The DFT+SMD wb97m-v energy is untouched; only the
-    (ZPE + thermal - TS) term is xTB. xc/basis/disp/backend are accepted for signature
-    compatibility and IGNORED (the correction is method-transferable).
-
-    xtb runs GFN2 with the FIXED input geometry (no re-optimization), so the correction is
-    evaluated at our DFT+SMD-optimized structure. It uses xtb's free-/rigid-rotor treatment
-    of low/imaginary modes, which is robust for floppy species (e.g. ion pairs).
+    By default (``solvent=None``), this reproduces the legacy pool tier: gas-phase GFN2-xTB
+    evaluated at the FIXED DFT+SMD geometry. Note that gas-phase GFN2-xTB on doubly charged
+    solvated geometries (especially unbound dianions) can introduce 0.1-0.2 V artifacts on E2
+    relative to native solution-DFT Hessians; pass ``solvent='acetonitrile'`` to enable
+    ``--alpb`` solvation for new runs, or use the native solution-DFT tier for lead confirmation.
     """
     import subprocess
     import tempfile
@@ -340,6 +333,8 @@ def _thermal_correction(atoms, charge, mult, xc=None, basis=None, disp=None,
         _write_xyz(atoms, Path(d) / "mol.xyz")
         cmd = [xtb_bin, "mol.xyz", "--gfn", "2", "--chrg", str(q), "--uhf", str(uhf),
                "--hess", "--acc", "1.0"]
+        if solvent:
+            cmd += ["--alpb", str(solvent)]
         env = dict(os.environ, OMP_NUM_THREADS=os.environ.get("XTB_THREADS", "8"))
         r = subprocess.run(cmd, cwd=d, capture_output=True, text=True, env=env)
         out = r.stdout + "\n" + r.stderr
@@ -357,7 +352,7 @@ def _thermal_correction(atoms, charge, mult, xc=None, basis=None, disp=None,
                 zpe_eV=zpe * HARTREE_EV if zpe is not None else None,
                 n_imag=n_imag,
                 freq_min_cm=None,
-                thermal_method="gfn2-xtb")
+                thermal_method=f"gfn2-xtb-alpb({solvent})" if solvent else "gfn2-xtb")
 
 
 def _xtb_alpb_opt(atoms, charge: int, mult: int, solvent: str = "acetonitrile",
@@ -395,22 +390,24 @@ def conformer_seeds(gid: str, state: str, n: int) -> list:
 
     n<=1 (DEFAULT): the single BEST seed = the UMA-relaxed geometry (charge/spin-aware, the
     lowest-energy conformer UMA already selected for this state), falling back to the FF-lowest
-    conformer, then the per-state library seed. For the rigid aromatic redox cores here the
-    conformers collapse to one solvated minimum (measured DFT seed spread <5 meV in 13/14
-    candidate states), so one seed is enough.
+    conformer, then the per-state library seed.
 
-    n>1 (opt-in, --nconf): the top-n FF-ranked conformers, multi-conformer screened (keep the
-    lowest DFT+SMD energy). Reserve for genuinely floppy species / reduced dianions, where the
-    seed choice can matter (~0.05 eV in the one case it did, pmdi/red2)."""
+    n>1 (opt-in, --nconf): includes the UMA-relaxed geometry first (when present) followed by
+    up to n-1 FF-ranked conformers from library/<gid>/conformers/, so multi-seed runs always
+    retain the charge-/spin-aware UMA seed rather than bypassing it.
+    """
+    g = geom_for(gid, state)
     if n <= 1:
-        g = geom_for(gid, state)          # UMA-relaxed best seed (charge/spin-aware)
         if g.exists():
             return [g]
     confdir = LIBRARY / gid / "conformers"
-    confs = sorted(confdir.glob("conf_*.xyz"))[:n]
+    confs = sorted(confdir.glob("conf_*.xyz"))
+    if n > 1 and g.exists():
+        # Include the UMA-relaxed seed first, then distinct library conformers up to n
+        seeds = [g] + [c for c in confs if c.resolve() != g.resolve()]
+        return seeds[:n]
     if confs:
-        return confs
-    g = geom_for(gid, state)
+        return confs[:n]
     return [g] if g.exists() else []
 
 
@@ -649,8 +646,51 @@ def _winner_gas(path, q, mult, smd_res, atoms, backend):
     return (gas.get("timing_s") or {}).get("sp_gas"), fields
 
 
+def _preopt_cache_load(outdir: Path, si: int, seed: Path, q: int, mult: int, preopt: str):
+    """Return cached pre-optimized ASE Atoms if _seed_{si:02d}.xyz matches the input seed
+    and (charge, mult, preopt) metadata; otherwise return None."""
+    import hashlib
+    from ase.io import read as ase_read
+    seed_xyz = outdir / f"_seed_{si:02d}.xyz"
+    meta_path = outdir / f"_seed_{si:02d}.preopt.json"
+    if not (seed_xyz.is_file() and meta_path.is_file()):
+        return None
+    try:
+        meta = json.loads(meta_path.read_text())
+        seed_sha = hashlib.sha256(seed.read_bytes()).hexdigest()
+        if (meta.get("seed_sha256") == seed_sha
+                and meta.get("charge") == int(q)
+                and meta.get("mult") == int(mult)
+                and meta.get("preopt") == preopt):
+            return ase_read(str(seed_xyz))
+    except (OSError, ValueError, KeyError):
+        return None
+    return None
+
+
+def _preopt_cache_save(outdir: Path, si: int, seed: Path, atoms, q: int, mult: int,
+                       preopt: str, ok: bool, elapsed_s: float):
+    """Write pre-optimized seed geometry and provenance under _seed_XX.* scratch names
+    (ignored by tables.snapshot_inputs)."""
+    import hashlib
+    seed_xyz = outdir / f"_seed_{si:02d}.xyz"
+    meta_path = outdir / f"_seed_{si:02d}.preopt.json"
+    _write_xyz(atoms, seed_xyz, comment=f"seed {si} preopt={preopt}")
+    atomic_write_json(meta_path, dict(
+        seed_index=int(si),
+        seed_source=str(seed),
+        seed_sha256=hashlib.sha256(seed.read_bytes()).hexdigest(),
+        charge=int(q),
+        mult=int(mult),
+        preopt=preopt,
+        ok=bool(ok),
+        preopt_s=round(elapsed_s, 2),
+    ))
+    return seed_xyz
+
+
 def run_batch(rows, force, do_opt=True, do_freq=True, backend="cpu", nconf=1, preopt="alpb",
-              torsion_scan=False):
+              torsion_scan=False, preopt_only=False, seed_index=None, retry_seeds=False):
     """For each state: multi-conformer DFT+SMD screening. Take up to `nconf` conformer seeds,
     optionally pre-optimize each in solvent with xtb-ALPB (`preopt`), DFT+SMD-optimize every
     seed, and keep the LOWEST-E_smd result (the winning solvated conformer). Thermal (RRHO) is
@@ -660,9 +700,19 @@ def run_batch(rows, force, do_opt=True, do_freq=True, backend="cpu", nconf=1, pr
     torsion_scan (opt-in, default OFF): for floppy molecules, replace the FF/UMA seeds with
     geometries rotated around the primary ring-ring torsion (>= max(nconf, 8) angles), so the
     lowest-E_smd selection finds the global-min conformer. Rigid molecules (no such torsion)
-    fall back to normal seeding automatically. See src/redox/backends/torsion_scan.py."""
+    fall back to normal seeding automatically. See src/redox/backends/torsion_scan.py.
+
+    preopt_only (opt-in, default OFF): CPU-only mode that runs xTB-ALPB pre-optimization and
+    writes `_seed_XX.xyz` + `_seed_XX.preopt.json` without invoking DFT or writing result.json.
+    A subsequent DFT run automatically reuses matching preopt caches, avoiding GPU idle time.
+
+    seed_index (opt-in, default None): restrict execution to a single conformer seed index so
+    individual seeds can be dispatched independently; when used without preopt_only, writes
+    `_opt_XX.xyz` and `_seed_XX.result.json` without publishing `result.json`."""
     import shutil
     from ase.io import read as ase_read
+    if seed_index is not None and (type(seed_index) is not int or seed_index < 0):
+        raise ValueError("seed_index must be a non-negative integer")
     outroot = DFT
     failures = 0
     for r in rows:
@@ -692,7 +742,8 @@ def run_batch(rows, force, do_opt=True, do_freq=True, backend="cpu", nconf=1, pr
                 print(f"[skip] {gid}/{st}", flush=True)
             continue
         q = int(r["charge"])
-        seeds = conformer_seeds(gid, st, nconf) if do_opt else [geom_for(gid, st)]
+        seed_pool_n = max(nconf, 3) if (retry_seeds and seed_index is None and not preopt_only) else nconf
+        seeds = conformer_seeds(gid, st, seed_pool_n) if do_opt else [geom_for(gid, st)]
         seeds = [s for s in seeds if s and s.exists()]
         if not seeds:
             failures += 1
@@ -704,25 +755,56 @@ def run_batch(rows, force, do_opt=True, do_freq=True, backend="cpu", nconf=1, pr
             if len(rot) > 1:                       # a ring-ring torsion was found; else no-op
                 seeds = rot
                 print(f"[tscan] {gid}/{st}: {len(seeds)} torsion-rotated seeds", flush=True)
+        if seed_index is not None and seed_index >= len(seeds):
+            failures += 1
+            print(f"[miss] {gid}/{st}: seed_index {seed_index} out of range ({len(seeds)} seeds)",
+                  flush=True)
+            continue
         fallback_mult = int(r.get("mult_hint") or r.get("mult") or 1)
         mult = _uma_mult(gid, st, fallback_mult)
-        print(f"[run ] {gid}/{st} q={q} m={mult} seeds={len(seeds)} preopt={preopt} "
-              f"opt={do_opt} backend={backend} ...", flush=True)
         outdir.mkdir(parents=True, exist_ok=True)
+        selected_seeds = ([(seed_index, seeds[seed_index])] if seed_index is not None
+                          else list(enumerate(seeds)))
+        if preopt_only:
+            print(f"[preopt] {gid}/{st} q={q} m={mult} seeds={len(selected_seeds)} preopt={preopt} ...",
+                  flush=True)
+            for si, seed in selected_seeds:
+                try:
+                    atoms0 = ase_read(str(seed))
+                    ok = True
+                    _t0 = time.perf_counter()
+                    if do_opt and preopt == "alpb":
+                        atoms0, ok = _xtb_alpb_opt(atoms0, q, mult)
+                    elapsed_s = time.perf_counter() - _t0
+                    _preopt_cache_save(outdir, si, seed, atoms0, q, mult, preopt, ok, elapsed_s)
+                except Exception as exc:
+                    failures += 1
+                    print(f"[warn] {gid}/{st} preopt seed {si} failed: {type(exc).__name__}: "
+                          f"{str(exc)[:100]}", flush=True)
+            continue
+        print(f"[run ] {gid}/{st} q={q} m={mult} seeds={len(selected_seeds)} preopt={preopt} "
+              f"opt={do_opt} backend={backend} ...", flush=True)
         best = None            # (e_smd_eV, seed_idx, res_dict, opt_path)
         seed_es = []
         seed_timing = []       # per-seed wall seconds (bookkeeping only)
         ranked = []            # converged seeds: (e_smd_eV, seed_idx, res, path, atoms)
         _t_state = time.perf_counter()
-        for si, seed in enumerate(seeds):
+        for si, seed in selected_seeds:
             st_t = {}
             seed_timing.append(st_t)
             try:
-                atoms0 = ase_read(str(seed))
-                if do_opt and preopt == "alpb":
-                    _t0 = time.perf_counter()
-                    atoms0, ok = _xtb_alpb_opt(atoms0, q, mult)  # solvated warm start
-                    st_t["preopt"] = round(time.perf_counter() - _t0, 2)
+                cached_atoms = (_preopt_cache_load(outdir, si, seed, q, mult, preopt)
+                                if do_opt and preopt == "alpb" else None)
+                if cached_atoms is not None:
+                    atoms0 = cached_atoms
+                    st_t["preopt"] = 0.0
+                    st_t["preopt_cached"] = True
+                else:
+                    atoms0 = ase_read(str(seed))
+                    if do_opt and preopt == "alpb":
+                        _t0 = time.perf_counter()
+                        atoms0, ok = _xtb_alpb_opt(atoms0, q, mult)  # solvated warm start
+                        st_t["preopt"] = round(time.perf_counter() - _t0, 2)
                 seed_tmp = outdir / f"_seed_{si:02d}.xyz"
                 _write_xyz(atoms0, seed_tmp, comment=f"seed {si} preopt={preopt}")
                 opt_tmp = outdir / f"_opt_{si:02d}.xyz"
@@ -733,15 +815,27 @@ def run_batch(rows, force, do_opt=True, do_freq=True, backend="cpu", nconf=1, pr
                               opt_out=opt_tmp, backend=backend, return_atoms=True)
                 seed_atoms = res.pop("_atoms")
                 st_t.update(res.get("timing_s") or {})
+                if seed_index is not None:
+                    res.update(id=gid, state=st, seed_index=si, n_seeds=len(seeds),
+                               seed_preopt=preopt)
+                    atomic_write_json(outdir / f"_seed_{si:02d}.result.json", res)
+                    continue
                 e = res.get("e_smd_eV")
                 seed_es.append(e)
                 if e is not None and res.get("converged_smd") is True:
                     ranked.append((e, si, res, opt_tmp if opt_tmp.exists() else seed_tmp, seed_atoms))
+                    if retry_seeds and len(ranked) >= nconf:
+                        break
             except Exception as e:
                 print(f"[warn] {gid}/{st} seed {si} failed: {type(e).__name__}: "
                       f"{str(e)[:100]}", flush=True)
-                seed_es.append(None)
+                if seed_index is not None:
+                    failures += 1
+                else:
+                    seed_es.append(None)
                 continue
+        if seed_index is not None:
+            continue
         # Winner = lowest E_smd whose gas single point also succeeds. This reproduces the
         # previous per-seed behaviour exactly: a seed whose gas SCF raised was discarded there
         # too, and the next-lowest seed won.
@@ -786,6 +880,8 @@ def run_batch(rows, force, do_opt=True, do_freq=True, backend="cpu", nconf=1, pr
         atomic_write_json(rj, res)
         for f in outdir.glob("_seed_*.xyz"):
             f.unlink()
+        for f in outdir.glob("_seed_*.preopt.json"):
+            f.unlink()
         for f in outdir.glob("_opt_*.xyz"):
             f.unlink()
         gth = res.get("g_thermal_eV")
@@ -826,6 +922,14 @@ def main():
                          "the primary ring-ring torsion (>= max(nconf,8) angles) to find the "
                          "global-min conformer. For floppy species (viologens, biaryl quinones); "
                          "no-op on rigid molecules. OFF by default.")
+    ap.add_argument("--preopt-only", dest="preopt_only", action="store_true",
+                    help="CPU-only: run xTB-ALPB pre-optimization and write _seed_XX.xyz cache "
+                         "without invoking DFT.")
+    ap.add_argument("--seed-index", dest="seed_index", type=int, default=None,
+                    help="opt-in: restrict batch execution to a single conformer seed index.")
+    ap.add_argument("--retry-seeds", dest="retry_seeds", action="store_true",
+                    help="opt-in Tier-2 safeguard: stop once nconf seeds converge, falling back "
+                         "to additional seeds (up to 3) only if an earlier seed fails.")
     args = ap.parse_args()
 
     if args.nthreads:
@@ -844,7 +948,9 @@ def main():
             rows = [r for k, r in enumerate(rows) if k % n == i]
         failures = run_batch(rows, args.force, do_opt=not args.no_opt,
                   do_freq=not args.no_freq, backend=args.backend,
-                  nconf=args.nconf, preopt=args.preopt, torsion_scan=args.torsion_scan)
+                  nconf=args.nconf, preopt=args.preopt, torsion_scan=args.torsion_scan,
+                  preopt_only=args.preopt_only, seed_index=args.seed_index,
+                  retry_seeds=args.retry_seeds)
         if failures:
             raise SystemExit(1)
         return

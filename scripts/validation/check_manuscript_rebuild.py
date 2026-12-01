@@ -36,10 +36,13 @@ def artifacts(root):
         "fig4_validation_parity.png", "fig4b_residuals.png",
         "fig5a_anolyte_pareto.png", "fig5b_catholyte_pareto.png",
         "fig6_dmpz_design_rule.png", "fig6b_dmpz_catholyte_space.png",
-        "fig7_cell_voltage.png", "toc_graphic.png")]
+        "fig7_cell_voltage.png", "fig8a_surrogate_parity.png",
+        "fig8b_expanded_catholyte_space.png", "toc_graphic.png")]
     paths += [root / name for name in (
         "manuscript/si_tables/S3_benchmark_endpoints.csv",
         "manuscript/si_tables/S7_scored_candidates.csv",
+        "manuscript/si_tables/S11_catholyte_native_confirmation.csv",
+        "manuscript/si_tables/S12_expanded_tier2_candidates.csv",
         "data/manuscript/pool_structures.csv", "manuscript/supporting_information.md",
         "manuscript/jcim/manuscript.tex", "manuscript/jcim/references.bib",
         "manuscript/jcim/supporting_information.tex")]

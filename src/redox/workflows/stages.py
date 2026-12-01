@@ -21,11 +21,15 @@ def validate_graph(stages):
 
 
 def execute_graph(stages, run, *, workers=1, started=lambda stage: None,
-                  finished=lambda stage, result: None):
+                  finished=lambda stage, result: None, priority=None):
     """Call run(stage, slot) at most once, after every prerequisite succeeds.
 
     run returns an integer exit code. Slot numbers let subprocess callers assign
     disjoint CPU affinity. Callbacks run only in the coordinator thread.
+
+    When priority is provided, it is called as priority(stage) and ready stages
+    are dispatched in descending priority order (ties broken by original index
+    in stages). When priority is None, preserves exact list-order scheduling.
     """
     if type(workers) is not int or workers < 1:
         raise ValueError("workers must be a positive integer")
@@ -35,12 +39,13 @@ def execute_graph(stages, run, *, workers=1, started=lambda stage: None,
     active = {}
     with ThreadPoolExecutor(max_workers=workers) as pool:
         while pending or active:
-            if not failures:
-                for stage in list(pending):
+            if not failures and available:
+                ready = [stage for stage in pending if set(stage.dependencies) <= completed]
+                if priority is not None and len(ready) > 1:
+                    ready = sorted(ready, key=priority, reverse=True)
+                for stage in ready:
                     if not available:
                         break
-                    if not set(stage.dependencies) <= completed:
-                        continue
                     slot = available.pop(0)
                     pending.remove(stage)
                     started(stage)

@@ -1,0 +1,177 @@
+{
+  "purpose": "family-specific calibration check for the phenoxazine (POZ) catholytes",
+  "molecule": "10-methylphenoxazine",
+  "smiles": "CN1c2ccccc2Oc2ccccc21",
+  "route": "RDKit ETKDG(seed 0xC0FFEE)+MMFF start for every state -> DFT+SMD opt -> active-protocol SP -> GFN2-xTB RRHO (legacy ranking tier); single seed, no UMA/xTB-ALPB pre-optimization",
+  "measured": {
+    "E1": 0.25,
+    "units": "V vs Fc/Fc+, MeCN",
+    "citation": "Yan, Walser-Kuntz & Sanford, ACS Materials Lett. 2022, 4, 733-739",
+    "doi": "10.1021/acsmaterialslett.2c00050"
+  },
+  "fc_reference_eV": 4.355316141227377,
+  "fc_reference_records": {
+    "neu": {
+      "e_smd_eV": -44919.179548288135,
+      "g_thermal_eV": 3.506344146977545,
+      "G_eV": -44915.67320414116,
+      "geometry_sha256": "302fdab624f41c98e33449f9ee4b468a8db4f62c58d5c675efc1730c2d3c62dc",
+      "result_sha256": "899c63632ac07fb179ed63acecb456d4515ee69bf064a01950a6be716cae1565"
+    },
+    "ox": {
+      "e_smd_eV": -44914.743453983036,
+      "g_thermal_eV": 3.4255659831025516,
+      "G_eV": -44911.31788799993,
+      "geometry_sha256": "3723c2ce6b1e1a7d14ee7f087293f90299eb9118ffa6a6802e7aae79d2b8d97b",
+      "result_sha256": "0a079a8db6aa16e716a34c31a9b00261db78499a03c41535b7cb4888cc50279a"
+    }
+  },
+  "states": {
+    "neu": {
+      "charge": 0,
+      "mult": 1,
+      "e_smd_eV": -17197.399661329317,
+      "e_gas_eV": -17196.92404940959,
+      "g_thermal_eV": 4.466357441681836,
+      "G_eV": -17192.933303887636,
+      "thermal_method": "gfn2-xtb RRHO (legacy tier)",
+      "converged": {
+        "geometry": true,
+        "smd": true,
+        "gas": true
+      },
+      "scf_guesses": [
+        "minao"
+      ],
+      "smd_scf_guess_spread_eV": null,
+      "smd_scf_escalated": false,
+      "smd_s_squared": 0.0,
+      "opt_level": "r2scan-d4/def2-svp SMD",
+      "energy_protocol": {
+        "schema": 1,
+        "xc": "wb97m-v",
+        "basis": "def2-tzvpd",
+        "disp": null,
+        "nlc": "vv10",
+        "solvent": "acetonitrile",
+        "solvent_model": "SMD",
+        "density_fit": true,
+        "conv_tol": 1e-09,
+        "max_cycle": 200
+      },
+      "n_atoms": 26,
+      "n_ao_sp": 657,
+      "timing_s": {
+        "opt": 146.58,
+        "sp_smd": 7.15,
+        "sp_gas": 6.09,
+        "state_wall": 177.8
+      },
+      "geometry": "manuscript/evidence/2026-11-27_gpu_checks/poz_me_neu_opt.xyz",
+      "geometry_sha256": "7e9ed2786c660b50096355b8b0a224df69676f59ae557546b666e0891b33d231"
+    },
+    "ox1": {
+      "charge": 1,
+      "mult": 2,
+      "e_smd_eV": -17192.58054217836,
+      "e_gas_eV": -17190.261040179666,
+      "g_thermal_eV": 4.477351021646902,
+      "G_eV": -17188.10319115671,
+      "thermal_method": "gfn2-xtb RRHO (legacy tier)",
+      "converged": {
+        "geometry": true,
+        "smd": true,
+        "gas": true
+      },
+      "scf_guesses": [
+        "minao",
+        "huckel"
+      ],
+      "smd_scf_guess_spread_eV": 3.508115696939784e-09,
+      "smd_scf_escalated": false,
+      "smd_s_squared": 0.7724,
+      "opt_level": "r2scan-d4/def2-svp SMD",
+      "energy_protocol": {
+        "schema": 1,
+        "xc": "wb97m-v",
+        "basis": "def2-tzvpd",
+        "disp": null,
+        "nlc": "vv10",
+        "solvent": "acetonitrile",
+        "solvent_model": "SMD",
+        "density_fit": true,
+        "conv_tol": 1e-09,
+        "max_cycle": 200
+      },
+      "n_atoms": 26,
+      "n_ao_sp": 657,
+      "timing_s": {
+        "opt": 32.46,
+        "sp_smd": 23.7,
+        "sp_gas": 21.78,
+        "state_wall": 78.4
+      },
+      "geometry": "manuscript/evidence/2026-11-27_gpu_checks/poz_me_ox1_opt.xyz",
+      "geometry_sha256": "9ab48129344c3bf7b0ec6daf83bf9e77a8d476c8c6c22b07fc6e12f34f0570ee"
+    },
+    "ox2": {
+      "charge": 2,
+      "mult": 1,
+      "e_smd_eV": -17186.579294808696,
+      "e_gas_eV": -17178.802821587684,
+      "g_thermal_eV": 4.450314379059294,
+      "G_eV": -17182.128980429636,
+      "thermal_method": "gfn2-xtb RRHO (legacy tier)",
+      "converged": {
+        "geometry": true,
+        "smd": true,
+        "gas": true
+      },
+      "scf_guesses": [
+        "minao"
+      ],
+      "smd_scf_guess_spread_eV": null,
+      "smd_scf_escalated": false,
+      "smd_s_squared": 0.0,
+      "opt_level": "r2scan-d4/def2-svp SMD",
+      "energy_protocol": {
+        "schema": 1,
+        "xc": "wb97m-v",
+        "basis": "def2-tzvpd",
+        "disp": null,
+        "nlc": "vv10",
+        "solvent": "acetonitrile",
+        "solvent_model": "SMD",
+        "density_fit": true,
+        "conv_tol": 1e-09,
+        "max_cycle": 200
+      },
+      "n_atoms": 26,
+      "n_ao_sp": 657,
+      "timing_s": {
+        "opt": 35.01,
+        "sp_smd": 7.6,
+        "sp_gas": 6.89,
+        "state_wall": 50.0
+      },
+      "geometry": "manuscript/evidence/2026-11-27_gpu_checks/poz_me_ox2_opt.xyz",
+      "geometry_sha256": "b3a3caea6c33f14253b56e03d9fadf07a97ec4ee81d785a908cad1fd289858cb"
+    }
+  },
+  "computed": {
+    "E1_V": 0.47479658969677985,
+    "E2_V": 1.6188945858484658,
+    "E_mean_V": 1.0468455877726228
+  },
+  "error_V": {
+    "E1": 0.22479658969677985
+  },
+  "bias_E1_V": 0.22479658969677985,
+  "host": "lambda13",
+  "wall_s": 307.1,
+  "software": {
+    "pyscf": "2.14.0",
+    "gpu4pyscf": "1.8.1"
+  },
+  "date": "2026-11-27"
+}

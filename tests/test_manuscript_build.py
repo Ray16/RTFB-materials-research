@@ -197,3 +197,24 @@ def test_si_pdf_wide_tables_use_landscape_xltabular_and_repeated_headers():
     # Long chemical names and DOIs get clean break points.
     assert r"dimethoxy\-pheno\-thiazine" in tex
     assert r"10.\allowbreak{}1021/\allowbreak{}acs.\allowbreak{}chemmater.\allowbreak{}8b04770" in tex
+    # S11 native catholyte confirmation stays attached inside landscape with Table S11.
+    assert "\\begin{landscape}\n\\section{Native DFT-frequency confirmation of the catholyte series}" in tex
+    assert r"Table S11 (continued)" in tex
+
+
+def test_si_sections_match_associated_content_and_s11_csv():
+    import csv
+    import re
+
+    si_md = (ROOT / "manuscript/supporting_information.md").read_text()
+    ms_md = (ROOT / "manuscript/manuscript_draft_v0.md").read_text()
+    si_nums = re.findall(r"^## (S\d+)\.", si_md, flags=re.M)
+    supp_block = ms_md.split("### Supporting Information", 1)[1].split("### Code availability", 1)[0]
+    listed_nums = re.findall(r"^- (S\d+),", supp_block, flags=re.M)
+    assert si_nums == listed_nums
+    assert "S11" in si_nums
+
+    s11_csv = list(csv.DictReader((ROOT / "manuscript/si_tables/S11_catholyte_native_confirmation.csv").open()))
+    assert len(s11_csv) == 7
+    assert sum(r["status"].startswith("CONFIRMED") for r in s11_csv) == 4
+    assert sum(r["status"].startswith("PARTIAL") for r in s11_csv) == 3

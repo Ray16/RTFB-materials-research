@@ -429,3 +429,140 @@ Pre-screen of the 60 two-electron anolytes with both couples (of
 | 0.15 | 13 | 6 of 7 |
 | 0.3 | 43 | 7 of 7 |
 | 0.45 | 54 | 7 of 7 |
+
+## S11. Native DFT-frequency confirmation of the catholyte series
+
+**Table S11.** Solution-DFT frequency confirmation (r²SCAN-D4/def2-SVP(D)/SMD Hessians with
+projected qRRHO thermal corrections) for all six grafted 5,10-dihydrophenazine (DMPZ)
+catholytes and 3,7-dimethoxyphenothiazine, compared against the pool's xTB thermal tier.
+All potentials are in V vs Fc (native Fc reference 4.3792 V; pool-tier
+Fc reference 4.3553 V). "Shift" is Mean native minus Mean xTB. Source:
+`manuscript/evidence/2026-11-23_dmpz_native_confirm/catholyte_native_confirmation.json` and
+`data/manuscript/full_pool_scored_legacyG_MeCN_TBAPF6.csv`; CSV copy
+`si_tables/S11_catholyte_native_confirmation.csv`.
+
+| Candidate | E₁ native | E₁ xTB | E₂ native | E₂ xTB | Mean native | Mean xTB | Shift | QC status |
+|---|---|---|---|---|---|---|---|---|
+| N-(4-methylbenzyl)-N'-ethyl-5,10-dihydrophenazine | −0.016 | −0.028 | — | +0.885 | — | +0.428 | — | PARTIAL (2/3: ox2 hessian asymmetry) |
+| N-(4-methylbenzyl)-N'-methyl-5,10-dihydrophenazine | +0.022 | +0.027 | +1.023 | +0.914 | +0.522 | +0.471 | +0.052 | CONFIRMED (3/3 states) |
+| N-(4-methylbenzyl)-N'-(2-methoxyethyl)-5,10-dihydrophenazine | +0.025 | +0.013 | +1.077 | +0.935 | +0.551 | +0.474 | +0.077 | CONFIRMED (3/3 states) |
+| N-(4-methylbenzyl)-N'-(2,2,2-trifluoroethyl)-5,10-dihydrophenazine | +0.169 | +0.151 | — | +1.096 | — | +0.624 | — | PARTIAL (2/3: ox2 hessian asymmetry) |
+| N-(4-methylbenzyl)-N'-ethyl-2,7-dimethyl-5,10-dihydrophenazine | −0.157 | −0.138 | +0.857 | +0.730 | +0.350 | +0.296 | +0.054 | CONFIRMED (3/3 states) |
+| N-(4-methylbenzyl)-N'-ethyl-2,7-dimethoxy-5,10-dihydrophenazine | −0.222 | −0.223 | +0.731 | +0.636 | +0.254 | +0.206 | +0.048 | CONFIRMED (3/3 states) |
+| N-(4-methylbenzyl)-3,7-dimethoxyphenothiazine | +0.348 | +0.366 | — | +1.191 | — | +0.778 | — | PARTIAL (2/3: ox2 hessian asymmetry) |
+
+Across the 7 catholytes, 4 pass all three redox states at the native
+DFT-frequency tier and 3 pass neutral and radical-cation (`ox1`) states while their
+dication (`ox2`) Hessians are held automatically because the Hessian asymmetry exceeded the
+10⁻⁶ Ha/Bohr² QC threshold. All 18 of 21 passing states are
+verified true minima (lowest vibrational frequency 15.76 to
+27.80 cm⁻¹, maximum gradient ≤ 6.81e-05 Ha/Bohr, maximum
+finite-difference error ≤ 3.55e-05, maximum Hessian asymmetry ≤
+1.31e-07 Ha/Bohr²).
+
+## S12. Multi-tier data acquisition and expanded DFT+SMD candidates
+
+**Table S12a.** Complete DFT+SMD results (gas-phase xTB thermal tier; matched xTB-tier Fc/Fc⁺ = 4.3553 V)
+for all 30 newly scored candidates from the gap-driven three-tier acquisition campaign
+(6 targeted calibration seeds at `nconf = 3`, 20
+Tier-1-promoted catholytes and 4 converged Tier-1-promoted anolytes at `nconf = 1`).
+Candidates marked `OK (1e raw; E2 borderline)` have raw E₂ in `(2.0, 2.4]` V and are expected to lie
+inside the experimental +2.0 V MeCN/TBAPF₆ window once the systematic +0.37–0.55 V catholyte second-wave
+bias is accounted for. Source: `data/manuscript/expanded_tier2_scored_2026-11-27.csv` and
+`manuscript/evidence/2026-11-27_multitier_funnel/summary.json`; CSV copy
+`si_tables/S12_expanded_tier2_candidates.csv`.
+
+| Candidate | Family | E₁ (V) | E₂ (V) | E_mean (V) | n | Cap (mAh g⁻¹) | ⟨S²⟩ | QC status |
+|---|---|---|---|---|---|---|---|---|
+| N-(4-methylbenzyl)phenoxazine | phenoxazine (p-type) | +0.512 | +1.638 | +1.075 | 2 | 179.1 | 0.7713 | OK (2e) |
+| N-(4-methylbenzyl)-3,7-dimethylphenoxazine | phenoxazine (p-type) | +0.359 | +1.410 | +0.884 | 2 | 163.7 | 0.7717 | OK (2e) |
+| N-(4-methylbenzyl)-3,7-dimethoxyphenoxazine | phenoxazine (p-type) | +0.180 | +1.156 | +0.668 | 2 | 149.1 | 0.7721 | OK (2e) |
+| N-(4-methylbenzyl)-3,7-dimethylphenothiazine | phenothiazine (p-type) | +0.493 | +1.370 | +0.931 | 2 | 156.1 | 0.7692 | OK (2e) |
+| N-(4-methylbenzyl)-3,7-difluorophenothiazine | phenothiazine (p-type) | +0.689 | +1.622 | +1.155 | 2 | 152.5 | 0.7710 | OK (2e) |
+| N-(4-methylbenzyl)-N'-ethyl-2,7-difluoro-5,10-dihydrophenazine | phenazine (p-type) | +0.036 | +0.962 | +0.499 | 2 | 147.9 | 0.7683 | OK (2e) |
+| N-(4-methylbenzyl)-2,7-difluoro-9,9-dimethyl-9,10-dihydroacridine | acridan (p-type) | +0.774 | +1.872 | +1.323 | 2 | 148.3 | 0.7881 | OK (2e) |
+| N-(4-methylbenzyl)-9,9-dimethyl-9,10-dihydroacridine | acridan (p-type) | +0.788 | +1.940 | +1.364 | 2 | 164.7 | 0.7893 | OK (2e) |
+| N-(4-methylbenzyl)-3,6-dichlorocarbazole | carbazole (p-type) | +1.307 | +2.517 | +1.307 | 1 | 76.1 | 0.7928 | OK (1e in window) |
+| N-(4-methylbenzyl)-3,6-difluorocarbazole | carbazole (p-type) | +1.166 | +2.398 | +1.166 | 1 | 83.9 | 0.7895 | OK (1e raw; E2 borderline) |
+| N-(4-methylbenzyl)carbazole | carbazole (p-type) | +1.176 | +2.015 | +1.176 | 1 | 94.6 | 0.7911 | OK (1e raw; E2 borderline) |
+| N-(4-methylbenzyl)-3,6-dimethylcarbazole | carbazole (p-type) | +0.978 | +2.094 | +0.978 | 1 | 86.1 | 0.7905 | OK (1e raw; E2 borderline) |
+| 1-(4-methylbenzyloxy)-2,5-difluoro-4-ethoxybenzene | dialkoxybenzene (p-type) | +1.045 | +2.025 | +1.045 | 1 | 92.3 | 0.7692 | OK (1e raw; E2 borderline) |
+| 1-(4-methylbenzyloxy)-2,5-dimethyl-4-ethoxybenzene | dialkoxybenzene (p-type) | +0.729 | +1.950 | +1.339 | 2 | 189.8 | 0.7669 | OK (2e) |
+| 1-(4-methylbenzyloxy)-2,5-difluoro-4-methoxybenzene | dialkoxybenzene (p-type) | +1.127 | +2.012 | +1.127 | 1 | 97.0 | 0.7691 | OK (1e raw; E2 borderline) |
+| 1-(4-methylbenzyloxy)-2,5-dimethyl-4-methoxybenzene | dialkoxybenzene (p-type) | +0.746 | +2.002 | +0.746 | 1 | 99.9 | 0.7669 | OK (1e raw; E2 borderline) |
+| 1-(4-methylbenzyloxy)-4-methoxybenzene | dialkoxybenzene (p-type) | +0.938 | +1.971 | +1.454 | 2 | 223.1 | 0.7658 | OK (2e) |
+| 1-(4-methylbenzyloxy)-4-(2-methoxyethoxy)benzene | dialkoxybenzene (p-type) | +0.946 | +2.115 | +0.946 | 1 | 94.3 | 0.7659 | OK (1e raw; E2 borderline) |
+| N-(4-methylbenzyl)-N'-2-cyanoethyl-2,7-dicyano-5,10-dihydrophenazine | phenazine (p-type) | +0.493 | +1.434 | +0.963 | 2 | 133.5 | 0.7677 | OK (2e) |
+| N-(4-methylbenzyl)-N'-methyl-2,7-dicyano-5,10-dihydrophenazine | phenazine (p-type) | +0.447 | +1.317 | +0.882 | 2 | 147.9 | 0.7688 | OK (2e) |
+| N-(4-methylbenzyl)-2,8-dicyanophenoxazine | phenoxazine (p-type) | +0.914 | +2.069 | +0.914 | 1 | 76.7 | 0.7712 | OK (1e raw; E2 borderline) |
+| N-(4-methylbenzyl)-3,7-dicyanophenoxazine | phenoxazine (p-type) | +0.976 | +2.125 | +0.976 | 1 | 76.7 | 0.7771 | OK (1e raw; E2 borderline) |
+| N-(4-methylbenzyl)-3-cyanophenoxazine | phenoxazine (p-type) | +0.740 | +1.868 | +1.304 | 2 | 165.2 | 0.7738 | OK (2e) |
+| N-(4-methylbenzyl)-2,8-dicyanophenothiazine | phenothiazine (p-type) | +0.993 | +1.985 | +1.489 | 2 | 146.7 | 0.7687 | OK (2e) |
+| N-(4-methylbenzyl)-3,7-dicyanophenothiazine | phenothiazine (p-type) | +1.043 | +2.004 | +1.043 | 1 | 73.3 | 0.7689 | OK (1e raw; E2 borderline) |
+| N-(4-methylbenzyl)-3-cyanophenothiazine | phenothiazine (p-type) | +0.835 | +1.769 | +1.302 | 2 | 157.4 | 0.7685 | OK (2e) |
+| 2-(4-methylbenzyloxy)-6-dimethylaminoanthracene-9,10-dione | quinone (n-type) | -1.177 | -1.901 | -1.539 | 2 | 139.8 | 0.7744 | OK (2e) |
+| 6-(4-methylbenzyloxy)-2,3-dimethoxy-quinoxaline | quinoxaline (n-type) | -2.141 | -2.830 | -2.486 | 2 | 166.3 | 0.7669 | HELD (coverage) |
+| 2-(4-methylbenzyloxy)-7-methoxy-9H-fluoren-9-one | fluorenone (n-type) | -1.372 | -3.387 | -1.372 | 1 | 78.3 | 0.7662 | OK (1e in window) |
+| 2-(4-methylbenzyloxy)-7-(dimethylamino)-9H-fluoren-9-one | fluorenone (n-type) | -1.417 | -3.390 | -1.417 | 1 | 75.4 | 0.7665 | OK (1e in window) |
+
+**Table S12b.** Tier-3 canonical projected native DFT-frequency confirmation (`r²SCAN-D4/def2-SVP(D)/SMD`,
+matched projected native Fc/Fc⁺ = 4.3792 V) and quantitative solution-phase SMD
+inner-sphere reorganization energies (λ₁ / λ₂) for the three new headline Table 3 leads.
+Source: `manuscript/evidence/2026-11-27_gpu_checks/tier3_table3_leads.json`.
+
+| Lead candidate | E₁ native (V) | E₂ native (V) | E_mean (V) | λ₁ / λ₂ SMD (eV) | n_imag (ν_min) |
+|---|---|---|---|---|---|
+| N-(4-methylbenzyl)phenoxazine | +0.520 | +1.736 | +1.128 | 0.118 / 0.125 | 0 (+22.1 cm⁻¹) |
+| N-(4-methylbenzyl)-3-cyanophenoxazine | +0.745 | +1.943 | +1.344 | 0.114 / 0.110 | 0 (+15.2 cm⁻¹) |
+| 2-(4-methylbenzyloxy)-6-(dimethylamino)anthraquinone | -1.262 | -2.113 | -1.688 | 0.187 / 0.191 | 0 (+11.1 cm⁻¹) |
+
+**Table S12c.** Within-pool leave-one-out (LOO) UMA-S-1.2.1 surrogate accuracy (separating viologen
+anolytes from catholytes on +1/0 and +2/+1 couples to avoid two-cluster correlation inflation) and
+prospective Tier-2 DFT+SMD accuracy across all 30 newly scored candidates
+(overall r = 0.986, MAE = 0.226 V, RMSE = 0.302 V, bias = -0.016 V).
+
+| Pool : Couple | n | LOO r | LOO MAE (V) | LOO RMSE (V) |
+|---|---|---|---|---|
+| anolyte:-1/-2 | 64 | 0.604 | 0.139 | 0.166 |
+| anolyte:0/-1 | 65 | 0.671 | 0.113 | 0.143 |
+| anolyte:1/0 | 19 | 0.722 | 0.077 | 0.111 |
+| anolyte:2/1 | 18 | -0.437 | 0.132 | 0.137 |
+| catholyte:1/0 | 6 | 0.995 | 0.010 | 0.012 |
+| catholyte:2/1 | 6 | 0.900 | 0.065 | 0.073 |
+
+Prospective Tier-2 accuracy by scaffold family (predicted UMA mean vs realized DFT+SMD 2e mean):
+
+| Family | n | Prospective MAE (V) | Prospective bias (V) |
+|---|---|---|---|
+| acridan (p-type) | 2 | 0.200 | -0.200 |
+| carbazole (p-type) | 4 | 0.286 | -0.286 |
+| dialkoxybenzene (p-type) | 6 | 0.231 | -0.231 |
+| fluorenone (n-type) | 2 | 0.778 | +0.778 |
+| phenazine (p-type) | 3 | 0.174 | +0.174 |
+| phenothiazine (p-type) | 5 | 0.077 | -0.043 |
+| phenoxazine (p-type) | 6 | 0.104 | -0.028 |
+| quinone (n-type) | 1 | 0.056 | +0.056 |
+| quinoxaline (n-type) | 1 | 0.689 | +0.689 |
+
+**Gas-phase xTB imaginary-mode audit.** Across the stored legacy xTB-tier records (gas-phase GFN2-xTB
+Hessian at fixed DFT+SMD geometries), 15 of 273 baseline-pool
+states (max 2 imaginary modes) and 3 of 90
+Tier-2 states (max 2 imaginary modes) exhibit non-zero gas-phase xTB imaginary
+frequencies; all 9 states of the three Tier-3 leads are verified true minima (0 imaginary modes) under
+canonical projected native solution-DFT Hessians (Table S12b).
+
+**Phenoxazine parent anchor check.** To calibrate the phenoxazine catholyte family directly
+against experiment, 10-methylphenoxazine was evaluated with the same `r²SCAN-D4/def2-SVP/SMD → ωB97M-V/def2-TZVPD/SMD`
+protocol (xTB thermal tier, Fc/Fc⁺ = 4.3553 V; `manuscript/evidence/2026-11-27_gpu_checks/poz_anchor.json`).
+Computed E₁ = +0.475 V vs Fc/Fc⁺ (E₂ = +1.619 V; `ox1` ⟨S²⟩ = 0.7724)
+against the experimental value of +0.250 V in MeCN [Yan 2022], giving a family E₁ bias of
++0.225 V (note: E₂ of unsubstituted 10-methylphenoxazine is chemically irreversible in MeCN and uncalibrated).
+
+End-to-end acquisition across all 125 systematically enumerated grafts
+(plus 6 targeted seeds, bringing the unified ledger to
+223 candidates across 13 families) required ~16.7 H100 GPU-h
+versus ~156 H100 GPU-h for brute-force multi-seed DFT
+(~9.3× fewer GPU-hours). On the 20-candidate Tier-2 catholyte batch
+(3× H100, LPT scheduling, `--nconf 1`, `--skip-cross-points`), wall time was 1.79 h
+(5.23 H100 GPU-h total, 0.26 H100 GPU-h/candidate,
+97.4% multi-GPU utilization).

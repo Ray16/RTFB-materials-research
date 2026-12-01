@@ -1,12 +1,12 @@
 #!/usr/bin/env python
 """Convert manuscript/supporting_information.md into an ACS/JCIM SI LaTeX/PDF.
 
-    manuscript/jcim/supporting_information.tex   XeLaTeX source (DejaVu fonts)
+    manuscript/jcim/supporting_information.tex   XeLaTeX source (Arial + DejaVu Sans Mono)
     manuscript/jcim/supporting_information.pdf   compiled with xelatex (3 passes)
     manuscript/jcim/si_build.log                 compiler log
 
 Only the Markdown used in supporting_information.md is handled: title/subtitle,
-S1..S10 headings, paragraphs, displayed equations, pipe tables (booktabs +
+S1..S11 headings, paragraphs, displayed equations, pipe tables (booktabs +
 xltabular/longtable, with landscape pages for wide multi-column tables),
 **bold**, *italic*, and `code`.
 
@@ -110,9 +110,20 @@ def breakable_code(text: str) -> str:
     s = s.replace(r"\_", r"\_\allowbreak{}")
     s = s.replace(".", r".\allowbreak{}")
     s = s.replace("-", r"-\allowbreak{}")
-    s = s.replace("(", r"(\allowbreak{}")
+    s = s.replace("(", r"\allowbreak{}(\allowbreak{}")
     s = s.replace(")", r")\allowbreak{}")
     return r"\texttt{" + s + "}"
+
+
+_SUP_MAP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻", "0123456789+−")
+_SUB_MAP = str.maketrans("₀₁₂₃₄₅₆₇₈₉ᵢ₍₎", "0123456789i()")
+
+
+def _unicode_scripts_to_latex(s: str) -> str:
+    """Convert Unicode super/subscripts and angle brackets to LaTeX so Arial has zero missing glyphs."""
+    s = re.sub(r"[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+", lambda m: r"\textsuperscript{" + m.group(0).translate(_SUP_MAP) + "}", s)
+    s = re.sub(r"[₀₁₂₃₄₅₆₇₈₉ᵢ₍₎]+", lambda m: r"\textsubscript{" + m.group(0).translate(_SUB_MAP) + "}", s)
+    return s.replace("⟨", r"$\langle$").replace("⟩", r"$\rangle$")
 
 
 def inline(s: str) -> str:
@@ -131,7 +142,7 @@ def inline(s: str) -> str:
             maths.append(tex)
             s = s.replace(raw, f"\x02{idx}\x02")
 
-    s = esc(s)
+    s = _unicode_scripts_to_latex(esc(s))
     s = re.sub(r"\*\*(.+?)\*\*", r"\\textbf{\1}", s)
     s = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"\\emph{\1}", s)
     s = re.sub(r"\x00(\d+)\x00", lambda m: codes[int(m.group(1))], s)
@@ -204,6 +215,8 @@ def _col_spec(header: list[str], body_rows: list[list[str]], landscape: bool) ->
             cols.append(r">{\raggedright\arraybackslash}p{4.9cm}")
         elif h == "QC flag":
             cols.append(r">{\raggedright\arraybackslash}p{2.9cm}")
+        elif h == "QC status":
+            cols.append(r">{\raggedright\arraybackslash}p{4.3cm}")
         elif h == "Note":
             cols.append(r">{\raggedright\arraybackslash}p{1.35cm}")
         elif h == "GPU":
@@ -400,8 +413,8 @@ def convert(md_text: str | None = None) -> str:
         r"""\documentclass[10pt,letterpaper]{article}
 \usepackage[margin=0.85in,headheight=14pt]{geometry}
 \usepackage{fontspec}
-\setmainfont{DejaVu Serif}
-\setsansfont{DejaVu Sans}
+\setmainfont{Arial}
+\setsansfont{Arial}
 \setmonofont{DejaVu Sans Mono}[Scale=0.82]
 \usepackage{amsmath}
 \usepackage{array}
@@ -440,7 +453,8 @@ def convert(md_text: str | None = None) -> str:
 \setlength{\parskip}{5pt}
 \setlength{\LTpre}{6pt}
 \setlength{\LTpost}{8pt}
-\emergencystretch=1.5em
+\emergencystretch=3em
+\sloppy
 
 \pagestyle{fancy}
 \fancyhf{}

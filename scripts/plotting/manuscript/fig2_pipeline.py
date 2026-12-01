@@ -39,9 +39,9 @@ FILL_GPU = "#CBD9EC"   # DFT / GPU stages      (blue family)
 EDGE_GPU = "#2166AC"
 FILL_ML = "#FBE3DE"    # ML (UMA) GPU stage    (warm)
 EDGE_ML = "#D6604D"
-FILL_CPU = "#E7EDE7"   # CPU stages            (muted green-grey)
+FILL_CPU = "#E8ECEF"   # CPU stages            (neutral light grey)
 EDGE_CPU = "#4D4D4D"
-FILL_GATE = "#DCEBDD"  # QC / scoring accent
+FILL_GATE = "#DCEBDD"  # QC / scoring accent   (pale green)
 EDGE_GATE = "#1B7837"
 
 
@@ -66,17 +66,17 @@ def build():
     g.attr(rankdir="TB", bgcolor="white", nodesep="0.30", ranksep="0.42",
            splines="true", pad="0.3")
     g.attr("node", shape="box", style="rounded,filled,setlinewidth(2)",
-           fontname="DejaVu Sans", fontcolor=INK, penwidth="2.4",
+           fontname="Arial", fontcolor=INK, penwidth="2.4",
            margin="0.22,0.14")
     g.attr("edge", color="#3A3A3A", penwidth="2.2", arrowsize="0.9",
-           fontname="DejaVu Sans", fontsize="18", fontcolor="#333333")
+           fontname="Arial", fontsize="18", fontcolor="#333333")
 
     g.node("title",
            label=('<<FONT POINT-SIZE="26"><B>Screening pipeline: motif '
                   '&#8594; reliability-gated redox properties</B></FONT><BR/>'
                   '<FONT POINT-SIZE="18" COLOR="' + MUTE + '">'
                   'one reproducible driver, nine content-addressed stages; '
-                  'E&#176; referenced to Fc/Fc&#8314; in SMD(MeCN)</FONT>>'),
+                  'E&#176; referenced to Fc/Fc<SUP>+</SUP> in SMD(MeCN)</FONT>>'),
            shape="plaintext", style="", margin="0")
 
     GPU = "GPU / DFT"
@@ -96,7 +96,7 @@ def build():
          "&#969;B97M-V (VV10) / def2-TZVPD &#183; SMD(MeCN)<BR/>"
          "one diffuse basis for all states + Fc", FILL_GPU, EDGE_GPU, GPU),
         ("thermo", 5, "Thermochemistry &#8212; two tiers",
-         "pool-wide xTB-RRHO (ranking)<BR/>"
+         "pool-wide gas-phase xTB-RRHO (ranking)<BR/>"
          "native DFT qRRHO (lead confirmation, certificate-locked)",
          FILL_GPU, EDGE_GPU, GPU + " + cert. CPU"),
         ("props", 6, "Derived properties (kept separate)",
@@ -108,7 +108,7 @@ def build():
          "full state coverage<BR/>failures HELD, not dropped",
          FILL_GATE, EDGE_GATE, CPU),
         ("score", 8, "Scoring / Pareto",
-         "&#963;-aware fronts &#183; anolyte &amp; catholyte pools separate<BR/>"
+         "Pareto fronts (&#177;0.25 V MAE) &#183; anolyte &amp; catholyte separate<BR/>"
          "<B>no scalar / weighted-sum score</B>", FILL_GATE, EDGE_GATE, CPU),
         ("audit", 9, "Independent table audit",
          "arithmetic re-derivation of exported properties<BR/>"
@@ -141,7 +141,7 @@ def build():
         ("Standard state", "298.15 K &#183; RT/F=0.025693 V"),
         ("Reference", "Fc/Fc&#8314;, computed live, level-matched"),
         ("Electrolyte", "TBAPF&#8326; / MeCN &#183; window [&#8722;3.0, 2.0] V"),
-        ("Thermo (rank)", "xTB-RRHO on DFT+SMD geometry"),
+        ("Thermo (rank)", "gas-phase xTB-RRHO on DFT+SMD geometry"),
         ("Thermo (lead)", "native DFT Hessian + projected qRRHO"),
     ]
     trows = "".join(

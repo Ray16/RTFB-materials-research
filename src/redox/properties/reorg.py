@@ -50,6 +50,7 @@ import hashlib
 import inspect
 import json
 import math
+from pathlib import Path
 
 from redox.core.common import DFT, EV_KJ, EV_MEV, RESULTS, ROOT, state_names, group_ids
 from redox.core.common import read_result as _res
@@ -415,14 +416,26 @@ def lambda_for_couple(gid, O, R):
         lam_gas = (_four_point_lambda(g_O_at_O, g_O_at_R, g_R_at_R, g_R_at_O)[0]
                    if all(isinstance(x, (int, float)) and math.isfinite(x) for x in gas_vals)
                    else None)
+        def _cross_spin_contam(entry, mult):
+            sc = entry.get("smd_spin_contam")
+            if isinstance(sc, (int, float)) and math.isfinite(sc):
+                return abs(float(sc))
+            s2 = entry.get("smd_s_squared")
+            if isinstance(s2, (int, float)) and math.isfinite(s2):
+                S = (int(mult) - 1) / 2.0
+                return abs(float(s2) - S * (S + 1.0))
+            return None
+
         s2s = [cross_O.get("smd_s_squared"), cross_R.get("smd_s_squared")]
         s2_max = max((abs(float(s)) for s in s2s if isinstance(s, (int, float))), default=None)
-        per_family.append((label, lam, relax_ox, relax_red, lam_gas, s2_max,
+        scs = [_cross_spin_contam(cross_O, mO), _cross_spin_contam(cross_R, mR)]
+        sc_max = max((s for s in scs if s is not None), default=None)
+        per_family.append((label, lam, relax_ox, relax_red, lam_gas, s2_max, sc_max,
                            cross_O.get("anion_unbound"), cross_R.get("anion_unbound")))
 
     if not per_family:
         return None
-    _, lam, relax_ox, relax_red, lam_gas, s2_max, unbound_O, unbound_R = per_family[0]
+    _, lam, relax_ox, relax_red, lam_gas, s2_max, sc_max, unbound_O, unbound_R = per_family[0]
     any_anion_unbound = unbound_O is True or unbound_R is True
 
     # conformer diagnostic RMSD between the two state minima (informational only)
@@ -434,14 +447,15 @@ def lambda_for_couple(gid, O, R):
     own_O, own_R = _res(gid, sO), _res(gid, sR)
     # QC flags: nonnegativity is now STRUCTURAL (each own point is a minimum of its own SMD
     # surface). Flag only REAL failures: a negative beyond SCF noise (-> surface/SCF problem),
-    # a spin-contaminated cross SCF, an implausibly large half, or an unresolved spin ensemble.
+    # a spin-contaminated cross SCF (|<S^2> - S(S+1)| > 0.1), an implausibly large half, or an
+    # unresolved spin ensemble.
     reasons = []
     if lam < -0.02:
         reasons.append("negative_lambda_scf")           # structural >=0 violated -> SCF/geometry fault
     if min(relax_ox, relax_red) < -0.02:
         reasons.append("negative_half_scf")
-    if s2_max is not None and s2_max > 1.0:
-        reasons.append("cross_spin_contaminated")       # |<S^2>| implausible at cross geometry
+    if sc_max is not None and sc_max > 0.1:
+        reasons.append("cross_spin_contaminated")       # |<S^2> - S(S+1)| > 0.1 at cross geometry
     if max(relax_ox, relax_red) > 1.0:
         reasons.append("large_half>1eV")
     if any(r.get('spin_ensemble_status') == 'applied' for r in (own_O, own_R) if r):
@@ -605,22 +619,85 @@ def _write_table(rows):
     print(f"wrote {out} ({len(rows)} couples)")
 
 
-def main():
+def pareto_candidate_ids(scored_csv, *, e_key="E_mean", cap_key="cap_active_mAh_g",
+                         exclude_controls=True):
+    """Select Pareto-front candidate IDs per pool from a scored CSV via raw_pareto_front.
+
+    Anolyte and catholyte pools are evaluated strictly separately on raw (voltage, capacity)
+    axes with no weighted-sum scalarization. When ``exclude_controls`` is True (default),
+    single-electron / ``*_control`` rows (such as mono-imide controls) are excluded before
+    front extraction.
+
+    Returns ``{"anolyte": [...], "catholyte": [...]}`` preserving CSV input order within
+    each pool.
+    """
+    from redox.screening.pareto import raw_pareto_front
+
+    path = Path(scored_csv)
+    rows = []
+    with path.open(newline="") as f:
+        for r in csv.DictReader(f):
+            gid = (r.get("id") or "").strip()
+            pool = (r.get("pool") or "").strip()
+            if not gid or pool not in ("anolyte", "catholyte"):
+                continue
+            if exclude_controls and (gid.endswith("_control") or str(r.get("n", "")).strip() == "1"):
+                continue
+            try:
+                e_val = float(r[e_key])
+                c_val = float(r[cap_key])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if not (math.isfinite(e_val) and math.isfinite(c_val)):
+                continue
+            rows.append(r)
+
+    fronts = {}
+    for pool in ("anolyte", "catholyte"):
+        pool_rows = [r for r in rows if (r.get("pool") or "").strip() == pool]
+        front = raw_pareto_front(pool_rows, pool=pool, e_key=e_key, cap_key=cap_key)
+        fronts[pool] = [r["id"].strip() for r in front]
+    return fronts
+
+
+def _unique_ordered(items):
+    seen = set()
+    out = []
+    for item in items:
+        if item not in seen:
+            seen.add(item)
+            out.append(item)
+    return out
+
+
+def build_parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", help="compute cross points for one group id")
     ap.add_argument("--all-cross", dest="all_cross", action="store_true",
                     help="compute/refresh cross points for EVERY group (skips entries the "
                          "current cache schema already accepts, so it is cheap to re-run)")
+    ap.add_argument("--pareto-from", dest="pareto_from", default=None,
+                    help="path to a scored CSV; target SMD cross points only to Pareto-front "
+                         "leads (anolyte and catholyte evaluated separately via raw_pareto_front)")
     ap.add_argument("--audit", action="store_true",
                     help="report which cross-point caches the current protocol will not "
                          "reuse, without computing anything")
     ap.add_argument("--aggregate", action="store_true")
     ap.add_argument("--backend", default="gpu")
-    ap.add_argument("--shard", default=None, help="'n:i' — split --all-cross groups across workers")
-    a = ap.parse_args()
+    ap.add_argument("--shard", default=None, help="'n:i' — split --all-cross/--pareto-from groups across workers")
+    return ap
+
+
+def main(argv=None):
+    a = build_parser().parse_args(argv)
     if a.audit:
+        if a.pareto_from:
+            fronts = pareto_candidate_ids(a.pareto_from)
+            gids = _unique_ordered(fronts["anolyte"] + fronts["catholyte"])
+        else:
+            gids = group_ids()
         total = 0
-        for gid in group_ids():
+        for gid in gids:
             st = stale_cross_points(gid)
             if st:
                 total += len(st)
@@ -631,6 +708,27 @@ def main():
         print(f"TOTAL stale cross points: {total}")
     elif a.only:
         compute_group(a.only, a.backend)
+    elif a.pareto_from:
+        fronts = pareto_candidate_ids(a.pareto_from)
+        gids = _unique_ordered(fronts["anolyte"] + fronts["catholyte"])
+        if a.shard:
+            n, i = (int(x) for x in a.shard.split(":"))
+            gids = [g for k, g in enumerate(gids) if k % n == i]
+        print(f"[reorg] Pareto-front targeting from {a.pareto_from}: "
+              f"anolyte={len(fronts['anolyte'])}, catholyte={len(fronts['catholyte'])}, "
+              f"selected={len(gids)}")
+        failures = 0
+        for gid in gids:
+            if not stale_cross_points(gid):
+                print(f"[skip] {gid} (cache current)")
+                continue
+            try:
+                compute_group(gid, a.backend)
+            except Exception as exc:
+                failures += 1
+                print(f"[fail] {gid}: {exc}", flush=True)
+        if failures:
+            raise SystemExit(1)
     elif a.all_cross:
         gids = group_ids()
         if a.shard:
@@ -652,8 +750,8 @@ def main():
     elif a.aggregate:
         aggregate()
     else:
-        print("use --only <gid> / --all-cross to compute, --audit to inspect, "
-              "or --aggregate to assemble")
+        print("use --only <gid> / --all-cross / --pareto-from <scored_csv> to compute, "
+              "--audit to inspect, or --aggregate to assemble")
 
 
 if __name__ == "__main__":

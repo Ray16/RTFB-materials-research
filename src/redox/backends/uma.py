@@ -260,8 +260,8 @@ def main():
 
     rows = read_manifest()
     if args.only:
-        gid, _, st = args.only.partition(":")
-        rows = [r for r in rows if r["id"] == gid and (not st or r["state"] == st)]
+        specs = [tuple(part.strip().partition(":")[0::2]) for part in args.only.split(",") if part.strip()]
+        rows = [r for r in rows if any(r["id"] == gid and (not st or r["state"] == st) for gid, st in specs)]
         if not rows:
             raise SystemExit(f"no states match --only {args.only!r}")
     if args.shard:

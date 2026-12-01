@@ -37,12 +37,13 @@ HARTREE_EV = 27.211386245988
 
 # ----------------------------------------------------------------------------- solvent config
 def solvent_constants(name: str | None = None) -> dict:
-    """(eps_s, eps_op, refractive_index, name) for the electrolyte, from config/electrolyte.py
-    (config/project.json). No silent fallback: a missing/broken config raises."""
+    """(eps_s, eps_op, refractive_index, probe_radius_A, name) for the electrolyte, from
+    config/electrolyte.py (config/project.json). No silent fallback: a missing/broken config raises."""
     from redox.core.common import load_config
     S = load_config("electrolyte").SOLVENT
     return dict(eps_s=float(S.get("eps_r", S.get("eps"))), eps_op=float(S["eps_optical"]),
                 n=float(S.get("refractive_index", S["eps_optical"] ** 0.5)),
+                probe_radius_A=float(S["solvent_probe_radius_A"]),
                 name=S.get("name", "config"))
 
 
@@ -80,10 +81,16 @@ def born_two_sphere(a1_A: float, a2_A: float, d_A: float, eps_s: float, eps_op: 
     return (z * z) * _E * pekar / (4.0 * math.pi * _EPS0) * geom
 
 
-def sasa_radius_A(smiles: str, probe_radius_A: float = 1.3, seed: int = 0xC0FFEE) -> float | None:
-    """Solvent-accessible-surface equivalent-sphere radius (Angstrom)."""
+def sasa_radius_A(smiles: str, probe_radius_A: float | None = None, seed: int = 0xC0FFEE) -> float | None:
+    """Solvent-accessible-surface equivalent-sphere radius (Angstrom).
+
+    Defaults to the configured electrolyte ``solvent_probe_radius_A`` (2.2 A for MeCN in
+    ``config/project.json``) rather than a hardcoded water-sized probe.
+    """
     from redox.properties.solvated_reorg import hydrodynamic_radius_A
-    return hydrodynamic_radius_A(smiles, probe_radius_A=probe_radius_A, method="sasa", seed=seed)
+    if probe_radius_A is None:
+        probe_radius_A = solvent_constants()["probe_radius_A"]
+    return hydrodynamic_radius_A(smiles, probe_radius_A=float(probe_radius_A), method="sasa", seed=seed)
 
 
 # ------------------------------------------------------ 2. molecular-cavity nonequilibrium PCM

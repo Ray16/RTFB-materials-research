@@ -40,7 +40,7 @@ FIGDIR.mkdir(parents=True, exist_ok=True)
 CAP_SCAFFOLD = "Cc1ccc(C[*:1])cc1"          # 4-methylbenzyl (Merrifield proxy)
 MOTIF_FRAG = "[*:1]N1c2ccccc2N(CC)c2ccccc21"  # N'-ethyl-5,10-dihydrophenazine
 CAP_CHLORIDE = "Cc1ccc(CCl)cc1"             # 4-methylbenzyl chloride (reagent)
-MOTIF_PARENT = "N1c2ccccc2Nc2ccccc21"       # 5,10-dihydrophenazine (both N-H), flat 6-6-6
+MOTIF_PARENT = "CCN1c2ccccc2Nc2ccccc21"     # N-ethyl-5,10-dihydrophenazine (exact N-H precursor)
 
 GRAFT_HL = (0.95, 0.65, 0.30)   # orange: the N5 Merrifield backbone graft
 REDOX_HL = (0.70, 0.55, 0.85)   # purple: the two redox-active N centers
@@ -149,8 +149,8 @@ def main():
              fontweight="bold", va="top")
     rowy, rowh = 0.735, 0.205
     _place(fig, 0.015, rowy, 0.235, rowh, _render(motif),
-           title="Redox motif",
-           sub="5,10-dihydrophenazine\n(DMPZ; both N–H)")
+           title="Redox motif precursor",
+           sub="N-ethyl-5,10-dihydrophenazine\n(N5–H site; N10–Et tuning cap)")
     _place(fig, 0.305, rowy, 0.235, rowh, _render(cap),
            title="Merrifield-proxy cap", sub="4-methylbenzyl chloride")
     _place(fig, 0.645, rowy, 0.335, rowh,
@@ -158,7 +158,8 @@ def main():
                    hl_color=GRAFT_HL),
            title="Capped graft (DMPZ, computed)",
            sub="N-(4-methylbenzyl)-N′-ethyl-DMPZ\n(N5 graft highlighted)")
-    _arrow(fig, 0.255, 0.300, rowy + 0.5 * rowh, label_top="+")
+    fig.text(0.278, rowy + 0.5 * rowh, "+", ha="center", va="center",
+             fontsize=28, fontweight="bold", color="#3A3A3A")
     _arrow(fig, 0.545, 0.640, rowy + 0.5 * rowh,
            label_top="graft", label_bot="−HCl")
 
@@ -168,7 +169,7 @@ def main():
              ha="center", va="top", fontsize=18, color="#333333")
 
     # ---- Panel b: redox-state ladder (middle) ----
-    fig.text(0.015, 0.540, "b  Per-motif redox states (p-type, vs Fc/Fc⁺)",
+    fig.text(0.015, 0.540, r"b  Per-motif redox states (p-type, vs Fc/Fc$^+$)",
              fontsize=22, fontweight="bold", va="top")
     by, bh = 0.300, 0.185
     xs = [0.015, 0.360, 0.705]
@@ -182,13 +183,13 @@ def main():
                  va="center", fontsize=20, fontweight="bold", color="#4a2a6a",
                  bbox=dict(boxstyle="circle,pad=0.3", fc="#EDE4F5",
                            ec="#762A83", lw=1.8))
-    _arrow(fig, 0.283, 0.358, by + 0.5 * bh, label_top="−e⁻")
-    _arrow(fig, 0.628, 0.703, by + 0.5 * bh, label_top="−e⁻")
+    _arrow(fig, 0.283, 0.358, by + 0.5 * bh, label_top=r"−e$^-$")
+    _arrow(fig, 0.628, 0.703, by + 0.5 * bh, label_top=r"−e$^-$")
 
     # ---- mechanistic note (between panel b and banner) ----
     fig.text(0.50, 0.270,
              "Both N are substituted (N,N′-disubstituted): this blocks N–H "
-             "deprotonation on oxidation,\ngiving a reversible 2e⁻ couple. "
+             r"deprotonation on oxidation," + "\n" + r"giving a reversible 2e$^-$ couple. "
              "N5 bears the backbone graft; N10 bears a small tuning cap.",
              ha="center", va="top", fontsize=18, color="#333333")
 

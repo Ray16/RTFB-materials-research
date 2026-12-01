@@ -102,7 +102,8 @@ class MotifNode:
     name/dependencies are what execute_graph consumes; label/argv/compute reuse the
     exact per-stage command from commands() verbatim (byte-identical argv -> zero
     science change). gid/state/states and lock carry the metadata the resume
-    predicate and the one-time ferrocene prerequisite need.
+    predicate and the one-time ferrocene prerequisite need. mult/charge/size_hint
+    inform LPT cost-aware scheduling via priority_hint().
     """
     name: str
     label: str
@@ -113,6 +114,39 @@ class MotifNode:
     state: str = ""
     states: tuple = ()
     lock: str = ""
+    mult: int = 1
+    charge: int = 0
+    size_hint: int = 0
+
+
+_STAGE_PRIORITY = {
+    "build": 5,
+    "uma": 4,
+    "native_thermal": 3,
+    "dft": 2,
+    "sp": 1,
+    "coverage": 1,
+    "cross_points": 1,
+    "fc_reference_sync": 0,
+}
+
+
+def priority_hint(node: MotifNode) -> tuple:
+    """LPT / critical-path priority key for execute_graph (higher = dispatch earlier).
+
+    Prioritizes:
+    1. Global ferrocene prerequisite so candidate native_thermal nodes are never blocked.
+    2. Fast fan-out gates (build, uma) so all candidates' DFT states enter the ready pool.
+    3. Long GPU stages (native_thermal, dft) with open-shell states (mult > 1, ~2x slower),
+       anionic diffuse-basis states (charge < 0), larger candidates (size_hint), and more
+       states dispatched first to minimize multi-GPU tail latency.
+    """
+    stage_rank = (6 if (node.label == "native_thermal" and node.gid == "ferrocene")
+                  else _STAGE_PRIORITY.get(node.label, 0))
+    is_open_shell = 1 if node.mult > 1 else 0
+    is_anion = 1 if node.charge < 0 else 0
+    return (stage_rank, is_open_shell, int(node.mult), is_anion,
+            int(node.size_hint), len(node.states))
 
 
 def _split_by_label(per_candidate_jobs):
@@ -123,7 +157,8 @@ def _split_by_label(per_candidate_jobs):
 
 
 def build_graph(config, groups, output, backend, threads, nconf,
-                thermal_definition="native", ferrocene_states=()):
+                thermal_definition="native", ferrocene_states=(),
+                skip_cross_points=False):
     """Bag-of-tasks DAG for the whole pool, one node per unit of GPU/CPU work.
 
     Replaces the flat per-candidate serial job list. Per-(candidate, redox-state)
@@ -134,6 +169,13 @@ def build_graph(config, groups, output, backend, threads, nconf,
     a single prerequisite node (its own lock) and fc_reference_sync is one node after
     every native_thermal, so the shared calcs/dft/ferrocene and config/project.json
     are never written concurrently under cross-candidate parallelism.
+
+    Note on native_thermal granularity: although redox.thermochemistry.native accepts
+    --only gid:state, its main() acquires a non-blocking per-motif lock
+    (logs/pipeline_locks/{gid}_native_thermal.lock, LOCK_EX|LOCK_NB), so concurrent
+    per-state native_thermal processes for the same motif would collide with
+    BlockingIOError. Keeping native_thermal:<gid> per-motif avoids lock contention
+    while still running different motifs' Hessians concurrently across GPUs.
 
     Review-table building is deliberately NOT a node here; it is taken off the
     campaign critical path and run as a separate downstream job.
@@ -146,24 +188,32 @@ def build_graph(config, groups, output, backend, threads, nconf,
     for g in groups:
         gid = g["id"]
         states = tuple(s[0] for s in g["states"])
+        state_meta = {s[0]: (int(s[1]), int(s[2])) for s in g["states"]}
+        max_mult = max((int(s[2]) for s in g["states"]), default=1)
+        min_charge = min((int(s[1]) for s in g["states"]), default=0)
+        size_hint = len(str(g.get("frag") or g.get("smiles") or ""))
         by_label = _split_by_label(
             commands(config, [gid], output, backend, threads, nconf, thermal_definition))
         b_compute, b_argv = by_label["build"][0]
         nodes.append(MotifNode(f"build:{gid}", "build", tuple(b_argv), b_compute,
-                               (), gid=gid))
+                               (), gid=gid, size_hint=size_hint))
         u_compute, u_argv = by_label["uma"][0]
         nodes.append(MotifNode(f"uma:{gid}", "uma", tuple(u_argv), u_compute,
-                               (f"build:{gid}",), gid=gid, states=states))
+                               (f"build:{gid}",), gid=gid, states=states,
+                               mult=max_mult, charge=min_charge, size_hint=size_hint))
         d_compute, d_argv = by_label["dft"][0]
         dft_names = []
         for state, sargv in state_jobs(d_argv, gid, states):
             name = f"dft:{gid}:{state}"
             dft_names.append(name)
+            q, m = state_meta[state]
             nodes.append(MotifNode(name, "dft", tuple(sargv), d_compute,
-                                   (f"uma:{gid}",), gid=gid, state=state))
+                                   (f"uma:{gid}",), gid=gid, state=state,
+                                   mult=m, charge=q, size_hint=size_hint))
         s_compute, s_argv = by_label["sp"][0]
         nodes.append(MotifNode(f"sp:{gid}", "sp", tuple(s_argv), s_compute,
-                               tuple(dft_names), gid=gid, states=states))
+                               tuple(dft_names), gid=gid, states=states,
+                               mult=max_mult, charge=min_charge, size_hint=size_hint))
         coverage_deps = [f"sp:{gid}"]
         if native:
             nt_compute, nt_argv = by_label["native_thermal"][0]
@@ -182,16 +232,19 @@ def build_graph(config, groups, output, backend, threads, nconf,
             nt_name = f"native_thermal:{gid}"
             nodes.append(MotifNode(nt_name, "native_thermal", tuple(cand_argv), nt_compute,
                                    (f"sp:{gid}", "native_thermal:ferrocene"),
-                                   gid=gid, states=states))
+                                   gid=gid, states=states,
+                                   mult=max_mult, charge=min_charge, size_hint=size_hint))
             native_thermal_names.append(nt_name)
             # readiness --strict requires the candidate's native thermal record.
             coverage_deps.append(nt_name)
         c_compute, c_argv = by_label["coverage"][0]
         nodes.append(MotifNode(f"coverage:{gid}", "coverage", tuple(c_argv), c_compute,
-                               tuple(coverage_deps), gid=gid))
-        r_compute, r_argv = by_label["cross_points"][0]
-        nodes.append(MotifNode(f"cross_points:{gid}", "cross_points", tuple(r_argv), r_compute,
-                               (f"coverage:{gid}", f"sp:{gid}"), gid=gid))
+                               tuple(coverage_deps), gid=gid, size_hint=size_hint))
+        if not skip_cross_points:
+            r_compute, r_argv = by_label["cross_points"][0]
+            nodes.append(MotifNode(f"cross_points:{gid}", "cross_points", tuple(r_argv), r_compute,
+                                   (f"coverage:{gid}", f"sp:{gid}"), gid=gid,
+                                   mult=max_mult, charge=min_charge, size_hint=size_hint))
     if native and fc_argv is not None:
         # One reference sync after EVERY native_thermal (ferrocene included), before
         # anything downstream reads the Fc reference (final verify / separate tables).
@@ -275,6 +328,8 @@ def _parse_and_validate_args(argv):
     ap.add_argument("--execute", action="store_true")
     ap.add_argument("--resume", action="store_true", help="resume a preserved run with matching inputs")
     ap.add_argument("--skip-review", action="store_true", help="fleet mode: verify selected records; collect tables separately")
+    ap.add_argument("--skip-cross-points", action="store_true",
+                    help="Tier-2 fast screen: omit lambda_i cross-point nodes (run reorg --pareto-from on leads later)")
     ap.add_argument("--backend", choices=["gpu", "cpu"], default="gpu")
     ap.add_argument("--gpu", help="GPU index, or comma-separated indices on this host to optimize "
                     "a motif's states concurrently (one state per GPU)")
@@ -473,6 +528,8 @@ def main(argv=None):
     jobs = commands(config, ids, output, a.backend, a.threads, a.nconf, a.thermal_definition)
     if a.skip_review:
         jobs = [job for job in jobs if job[0] not in ("review_tables", "fc_reference_sync")]
+    if a.skip_cross_points:
+        jobs = [job for job in jobs if job[0] != "cross_points"]
     if not a.execute:
         for label, gpu, argv_item in jobs:
             prefix = f"{GATE} run <gpu> -- " if gpu and a.backend == "gpu" else ""
@@ -515,7 +572,8 @@ def main(argv=None):
         from redox.core.common import read_manifest as declared_rows
         ferrocene_states = tuple(r["state"] for r in declared_rows() if r["id"] == "ferrocene")
         nodes = build_graph(config, groups, attempt_output, a.backend, a.threads, a.nconf,
-                            a.thermal_definition, ferrocene_states=ferrocene_states)
+                            a.thermal_definition, ferrocene_states=ferrocene_states,
+                            skip_cross_points=a.skip_cross_points)
         # Review-table building is off the campaign critical path. The parallel driver
         # (more than one GPU) ends after per-record QC; a single-GPU run keeps building
         # tables for existing single-candidate callers.
@@ -566,7 +624,8 @@ def main(argv=None):
             entries[node.name].update(results.get(node.name, {}), finished=time.time())
             atomic_write_json(mp, manifest)
 
-        result = execute_graph(nodes, run, workers=workers, started=started, finished=finished)
+        result = execute_graph(nodes, run, workers=workers, started=started, finished=finished,
+                               priority=priority_hint)
         atomic_write_json(mp, manifest)
         from redox.core.common import read_manifest
         from redox.quality.readiness import inspect_states

@@ -70,9 +70,37 @@ def spin_degeneracy_eV(mult,temperature_K=298.15):
     Uses an unsplit spin multiplet (no spin-orbit/Zeeman splitting or additional
     orbital degeneracy). Keep this assumption explicit in any thermal protocol.
     """
-    if not isinstance(mult,int) or mult<1 or not math.isfinite(temperature_K) or temperature_K<=0:
+    if (isinstance(mult,bool) or not isinstance(mult,int) or mult<1
+            or isinstance(temperature_K,bool) or not isinstance(temperature_K,(int,float))
+            or not math.isfinite(temperature_K) or temperature_K<=0):
         raise ValueError('positive integer multiplicity and temperature required')
     return -8.617333262145e-5*temperature_K*math.log(mult)
+
+
+def xtb_thermal_with_spin_eV(g_thermal_eV,mult,temperature_K=298.15):
+    """Opt-in helper adding the exact analytical -k_B T ln(m) spin term to xTB G_thermal.
+
+    Returns a new float without mutating any stored legacy thermal record or
+    mixing thermal definitions.
+    """
+    if isinstance(g_thermal_eV,bool) or not isinstance(g_thermal_eV,(int,float)) or not math.isfinite(g_thermal_eV):
+        raise ValueError('finite g_thermal_eV required')
+    return float(g_thermal_eV)+spin_degeneracy_eV(mult,temperature_K=temperature_K)
+
+
+def wave_spacing_spin_shift_eV(mult_ox,mult_mid,mult_red,temperature_K=298.15):
+    """Exact analytical spin-degeneracy shift on 2e wave spacing (E1 - E2) in eV.
+
+    For sequential one-electron reductions Ox -> Mid -> Red, the ferrocene
+    reference cancels in E1 - E2, leaving:
+        Delta(E1 - E2)_spin = G_spin(Ox) - 2*G_spin(Mid) + G_spin(Red).
+    For a closed-shell singlet -> doublet -> singlet sequence at 298.15 K,
+    this equals +2 k_B T ln(2) = +0.03562 eV (+35.6 mV).
+    """
+    g_ox=spin_degeneracy_eV(mult_ox,temperature_K=temperature_K)
+    g_mid=spin_degeneracy_eV(mult_mid,temperature_K=temperature_K)
+    g_red=spin_degeneracy_eV(mult_red,temperature_K=temperature_K)
+    return g_ox-2.0*g_mid+g_red
 
 
 def load_solution_thermal_record(path,geometry,charge,mult,require_transfer_validation=False):

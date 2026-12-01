@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Convert manuscript_draft_v0.md into a JCIM (achemso) LaTeX submission and compile it.
 
-    manuscript/jcim/manuscript.tex   achemso source (xelatex; DejaVu fonts for Unicode)
+    manuscript/jcim/manuscript.tex   achemso source (xelatex; Arial body + DejaVu Sans Mono)
     manuscript/jcim/references.bib   BibTeX built from the reference list (DOIs as recorded)
     manuscript/jcim/manuscript.pdf   compiled with xelatex + bibtex (achemso.bst numbering)
 
@@ -19,6 +19,7 @@ import re
 import shutil
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,6 +35,7 @@ FIGURES = {   # number -> (caption file, [image files])
     5: ("fig5_pareto", ["fig5a_anolyte_pareto.png", "fig5b_catholyte_pareto.png"]),
     6: ("fig6_dmpz_design_rule", ["fig6_dmpz_design_rule.png", "fig6b_dmpz_catholyte_space.png"]),
     7: ("fig7_cell_voltage", ["fig7_cell_voltage.png"]),
+    8: ("fig8_multitier_acquisition", ["fig8a_surrogate_parity.png", "fig8b_expanded_catholyte_space.png"]),
 }
 STOP_CAPTION = ("**Provenance", "**Data provenance", "**Files", "**File", "**Method note",
                 "**Interpretation", "**Honesty", "Source:", "Generator:")
@@ -52,6 +54,18 @@ def esc(s: str) -> str:
     return s
 
 
+_SUP_MAP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻", "0123456789+−")
+_SUB_MAP = str.maketrans("₀₁₂₃₄₅₆₇₈₉ᵢ₍₎", "0123456789i()")
+
+
+def _unicode_scripts_to_latex(s: str) -> str:
+    """Convert Unicode super/subscripts, angle brackets, and hyphen variants so Arial has zero missing glyphs."""
+    s = unicodedata.normalize("NFC", s).replace("\u2010", "-")
+    s = re.sub(r"[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+", lambda m: r"\textsuperscript{" + m.group(0).translate(_SUP_MAP) + "}", s)
+    s = re.sub(r"[₀₁₂₃₄₅₆₇₈₉ᵢ₍₎]+", lambda m: r"\textsubscript{" + m.group(0).translate(_SUB_MAP) + "}", s)
+    return s.replace("⟨", r"$\langle$").replace("⟩", r"$\rangle$")
+
+
 def inline(s: str) -> str:
     codes = []
 
@@ -67,7 +81,7 @@ def inline(s: str) -> str:
         return f"\x01{len(cites) - 1}\x01"
     item = r"(?:[A-Z][^\[\];]*?\d{4}|RDKit)"
     s = re.sub(r"\[(" + item + r"(?:;\s*" + item + r")*)\]", keep_cite, s)
-    s = esc(s)
+    s = _unicode_scripts_to_latex(esc(s))
     s = re.sub(r"\*\*(.+?)\*\*", r"\\textbf{\1}", s)
     s = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"\\emph{\1}", s)
     s = re.sub(r"\x00(\d+)\x00", lambda m: codes[int(m.group(1))], s)
@@ -167,8 +181,10 @@ def bib_from_refs(ref_block: str) -> str:
         vol = re.search(r"\*([^*]+)\*", tail)
         issue = re.search(r"\(([^)]+)\)", tail)
         pages = re.sub(r".*\)\s*,\s*|^\*[^*]+\*\s*,\s*", "", tail).strip().rstrip(".").strip(",").strip()
-        fields = dict(author=" and ".join(names) + (" and others" if etal else ""), title="{" + title + "}",
-                      journal=journal, year=year)
+        authors_tex = _unicode_scripts_to_latex(" and ".join(names) + (" and others" if etal else ""))
+        title_tex = _unicode_scripts_to_latex(title)
+        fields = dict(author=authors_tex, title="{" + title_tex + "}",
+                      journal=_unicode_scripts_to_latex(journal), year=year)
         if journal == "arXiv":
             fields = dict(author=fields["author"], title=fields["title"], year=year,
                           journal="arXiv", note="arXiv:2506.23971")
@@ -297,8 +313,8 @@ def convert():
             out.append(figure_env(n))
     doc = r"""\documentclass[journal=jcisd8,manuscript=article]{achemso}
 \usepackage{fontspec}
-\setmainfont{DejaVu Serif}
-\setsansfont{DejaVu Sans}
+\setmainfont{Arial}
+\setsansfont{Arial}
 \setmonofont{DejaVu Sans Mono}[Scale=0.85]
 \usepackage{graphicx}
 \usepackage{tabularx}

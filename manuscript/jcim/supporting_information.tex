@@ -1,8 +1,8 @@
 \documentclass[10pt,letterpaper]{article}
 \usepackage[margin=0.85in,headheight=14pt]{geometry}
 \usepackage{fontspec}
-\setmainfont{DejaVu Serif}
-\setsansfont{DejaVu Sans}
+\setmainfont{Arial}
+\setsansfont{Arial}
 \setmonofont{DejaVu Sans Mono}[Scale=0.82]
 \usepackage{amsmath}
 \usepackage{array}
@@ -41,7 +41,8 @@
 \setlength{\parskip}{5pt}
 \setlength{\LTpre}{6pt}
 \setlength{\LTpost}{8pt}
-\emergencystretch=1.5em
+\emergencystretch=3em
+\sloppy
 
 \pagestyle{fancy}
 \fancyhf{}
@@ -102,7 +103,7 @@ Each stage of the pipeline is one module in the released package. The run manife
 \endlastfoot
 1 Build & \texttt{redox.\allowbreak{}structures.\allowbreak{}candidates} & grafted structure and redox states from SMILES \\
 2 MLIP pre-\allowbreak{}optimization & \texttt{redox.\allowbreak{}backends.\allowbreak{}uma\_\allowbreak{}current} & UMA conformer and spin scan, gas phase \\
-3 DFT optimization & \texttt{redox.\allowbreak{}backends.\allowbreak{}dft} & xTB-\allowbreak{}ALPB warm start, r²SCAN-\allowbreak{}D4 SMD optimization, seeds \\
+3 DFT optimization & \texttt{redox.\allowbreak{}backends.\allowbreak{}dft} & xTB-\allowbreak{}ALPB warm start, r\textsuperscript{2}SCAN-\allowbreak{}D4 SMD optimization, seeds \\
 4 Production energy & \texttt{redox.\allowbreak{}backends.\allowbreak{}sp} & ωB97M-\allowbreak{}V/\allowbreak{}def2-\allowbreak{}TZVPD SMD and gas single points (adopted when identical) \\
 5 Thermochemistry & \texttt{redox.\allowbreak{}backends.\allowbreak{}dft.\allowbreak{}\_\allowbreak{}thermal\_\allowbreak{}correction}; \texttt{redox.\allowbreak{}qm.\allowbreak{}qrrho} & xTB RRHO (pool tier); projected qRRHO (DFT-\allowbreak{}frequency tier) \\
 6 Properties & \texttt{redox.\allowbreak{}properties.\allowbreak{}potentials}, \texttt{.\allowbreak{}capacity\_\allowbreak{}and\_\allowbreak{}proxies}, \texttt{.\allowbreak{}lambda\_\allowbreak{}outer}, \texttt{.\allowbreak{}reorg} & potentials, capacity, $\lambda_{\mathrm{o}}$, $\lambda_{\mathrm{i}}$ \\
@@ -112,14 +113,14 @@ Each stage of the pipeline is one module in the released package. The run manife
 \end{xltabular}
 }
 \section{Equations used}
-\textbf{Redox potential.} For a one-electron couple O + e⁻ → R with free energies G = $E_{\mathrm{SMD}}$ + $G_{\mathrm{thermal}}$,
+\textbf{Redox potential.} For a one-electron couple O + e\textsuperscript{−} → R with free energies G = $E_{\mathrm{SMD}}$ + $G_{\mathrm{thermal}}$,
 
 \[
   E_{\mathrm{vs\,Fc}} = -\frac{G(\mathrm{R}) - G(\mathrm{O})}{e} - E_{\mathrm{abs}}(\mathrm{Fc}),\qquad E_{\mathrm{abs}}(\mathrm{Fc}) = G(\mathrm{Fc}^{+}) - G(\mathrm{Fc}),
 \]
 with ferrocene computed at the same level and with the same thermal tier as the molecule. Constants at 298.15 K: RT/F = 0.025693 V; Nernst slope 0.059159 V per decade. A two-electron candidate's reported potential is the mean of its two couples.
 
-\textbf{Capacity.} C = nF/(3.6 M) in mAh g⁻¹, with n the number of usable electrons (those whose couples lie in the window [−3.0, +2.0] V vs Fc on the candidate's side of the 0 V divider) and M the neutral polystyrene repeat-unit mass: the capped-graft mass plus one carbon (12.011 g mol⁻¹), because the cap's CH₃–Ar becomes –[CH₂–CH(Ar)]– in the polymer. The salt-loaded variant adds n counterions to M (PF₆⁻, 144.96 g mol⁻¹, for catholytes; TBA⁺, 242.47 g mol⁻¹, for anolytes).
+\textbf{Capacity.} C = nF/(3.6 M) in mAh g\textsuperscript{−1}, with n the number of usable electrons (those whose couples lie in the window [−3.0, +2.0] V vs Fc on the candidate's side of the 0 V divider) and M the neutral polystyrene repeat-unit mass: the capped-graft mass plus one carbon (12.011 g mol\textsuperscript{−1}), because the cap's CH\textsubscript{3}–Ar becomes –[CH\textsubscript{2}–CH(Ar)]– in the polymer. The salt-loaded variant adds n counterions to M (PF\textsubscript{6}\textsuperscript{−}, 144.96 g mol\textsuperscript{−1}, for catholytes; TBA\textsuperscript{+}, 242.47 g mol\textsuperscript{−1}, for anolytes).
 
 \textbf{Outer-sphere reorganization (Born estimate).} For a sphere of radius a,
 
@@ -137,7 +138,7 @@ The values in this work use gas-phase energies at the SMD geometries (main text)
 
 \textbf{Disproportionation.} $\Delta G_{\mathrm{disp}}$ = $G(\mathrm{R}^{q+1}) + G(\mathrm{R}^{q-1}) - 2G(\mathrm{R}^{q})$, equal to F times the spacing between the two waves.
 
-\textbf{Thermal corrections.} Pool tier: GFN2-xTB Hessian at the DFT geometry, xTB thermodynamics at 298.15 K. DFT-frequency tier: r²SCAN-D4/def2-SVP(D) SMD Hessian with grid response; translations and rotations are projected out and the internal modes are passed to the xTB thermodynamics routine with the quasi-RRHO treatment of low modes (rotor cutoff 50 cm⁻¹) [Grimme 2012], plus a spin-degeneracy term.
+\textbf{Thermal corrections.} Pool tier: GFN2-xTB Hessian at the DFT geometry, xTB thermodynamics at 298.15 K. DFT-frequency tier: r\textsuperscript{2}SCAN-D4/def2-SVP(D) SMD Hessian with grid response; translations and rotations are projected out and the internal modes are passed to the xTB thermodynamics routine with the quasi-RRHO treatment of low modes (rotor cutoff 50 cm\textsuperscript{−1}) [Grimme 2012], plus a spin-degeneracy term.
 
 \section{Benchmark against experiment}
 The panel has 39 endpoints from 30 molecules and 7 studies, all measured in acetonitrile against ferrocene. No fitting, offset, or outlier removal is applied. Table S3a lists every endpoint at both thermal tiers; Table S3b gives summary statistics.
@@ -348,7 +349,7 @@ states.json & \texttt{591407ea86f03c86…} \\
 \end{longtable}
 }
 \section{Calibration check for the dihydrophenazine family (BMEPZ)}
-The benchmark has no dihydrophenazine, so the measured parent 5,10-bis(2-methoxyethyl)-5,10-dihydrophenazine (BMEPZ) (SMILES \texttt{COCCN1c2ccccc2N(\allowbreak{}CCOC)\allowbreak{}c2ccccc21}) was computed at the pool's xTB tier and compared with its measured potentials (E₁ = −0.29 V, E₂ = +0.50 V vs Fc in MeCN [Kwon 2019]). Each state was started from the same RDKit/MMFF structure, optimized with DFT in SMD acetonitrile (one conformer seed, no UMA or xTB pre-optimization), scored with the production single point, and given the xTB thermal correction used for the pool. Run on one GPU (2026-11-18), 20 min in total.
+The benchmark has no dihydrophenazine, so the measured parent 5,10-bis(2-methoxyethyl)-5,10-dihydrophenazine (BMEPZ) (SMILES \texttt{COCCN1c2ccccc2N\allowbreak{}(\allowbreak{}CCOC)\allowbreak{}c2ccccc21}) was computed at the pool's xTB tier and compared with its measured potentials (E\textsubscript{1} = −0.29 V, E\textsubscript{2} = +0.50 V vs Fc in MeCN [Kwon 2019]). Each state was started from the same RDKit/MMFF structure, optimized with DFT in SMD acetonitrile (one conformer seed, no UMA or xTB pre-optimization), scored with the production single point, and given the xTB thermal correction used for the pool. Run on one GPU (2026-11-18), 20 min in total.
 
 {
 \footnotesize
@@ -375,7 +376,7 @@ ox1 & 1 & 2 & −26093.6843 & 8.5265 & −26085.1577 & minao, huckel & 9.2 \\
 ox2 & 2 & 1 & −26088.4011 & 8.4681 & −26079.9330 & minao & 6.3 \\
 \end{xltabular}
 }
-Ferrocene reference (pool tier): 4.3553 V. Computed E₁ = −0.062 V (error +0.228 V) and E₂ = +0.869 V (error +0.369 V); MAE 0.299 V, bias +0.299 V. Full record and optimized geometries: \texttt{manuscript/\allowbreak{}evidence/\allowbreak{}2026-\allowbreak{}11-\allowbreak{}18\_\allowbreak{}gpu\_\allowbreak{}checks/\allowbreak{}bmepz\_\allowbreak{}anchor.\allowbreak{}json} and \texttt{bmepz\_\allowbreak{}*\_\allowbreak{}opt.\allowbreak{}xyz}.
+Ferrocene reference (pool tier): 4.3553 V. Computed E\textsubscript{1} = −0.062 V (error +0.228 V) and E\textsubscript{2} = +0.869 V (error +0.369 V); MAE 0.299 V, bias +0.299 V. Full record and optimized geometries: \texttt{manuscript/\allowbreak{}evidence/\allowbreak{}2026-\allowbreak{}11-\allowbreak{}18\_\allowbreak{}gpu\_\allowbreak{}checks/\allowbreak{}bmepz\_\allowbreak{}anchor.\allowbreak{}json} and \texttt{bmepz\_\allowbreak{}*\_\allowbreak{}opt.\allowbreak{}xyz}.
 
 \section{Evidence for the open-shell SCF guess policy}
 For organic open-shell states the production code now starts the SCF from two guesses (minao and Hückel) and adds the atomic guess when they disagree by more than 1 meV.
@@ -752,4 +753,195 @@ Pre-screen of the 60 two-electron anolytes with both couples (of 83 in the pool)
 0.45 & 54 & 7 of 7 \\
 \end{xltabular}
 }
+\begin{landscape}
+\section{Native DFT-frequency confirmation of the catholyte series}
+
+\noindent \textbf{Table S11.} Solution-DFT frequency confirmation (r\textsuperscript{2}SCAN-D4/def2-SVP(D)/SMD Hessians with projected qRRHO thermal corrections) for all six grafted 5,10-dihydrophenazine (DMPZ) catholytes and 3,7-dimethoxyphenothiazine, compared against the pool's xTB thermal tier. All potentials are in V vs Fc (native Fc reference 4.3792 V; pool-tier Fc reference 4.3553 V). "Shift" is Mean native minus Mean xTB. Source: \texttt{manuscript/\allowbreak{}evidence/\allowbreak{}2026-\allowbreak{}11-\allowbreak{}23\_\allowbreak{}dmpz\_\allowbreak{}native\_\allowbreak{}confirm/\allowbreak{}catholyte\_\allowbreak{}native\_\allowbreak{}confirmation.\allowbreak{}json} and \texttt{data/\allowbreak{}manuscript/\allowbreak{}full\_\allowbreak{}pool\_\allowbreak{}scored\_\allowbreak{}legacyG\_\allowbreak{}MeCN\_\allowbreak{}TBAPF6.\allowbreak{}csv}; CSV copy \texttt{si\_\allowbreak{}tables/\allowbreak{}S11\_\allowbreak{}catholyte\_\allowbreak{}native\_\allowbreak{}confirmation.\allowbreak{}csv}.
+
+{
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\LTleft}{0pt}\setlength{\LTright}{0pt}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}Xrrrrrrr>{\raggedright\arraybackslash}p{4.3cm}@{}}
+\toprule
+\textbf{Candidate} & \textbf{E\textsubscript{1} native} & \textbf{E\textsubscript{1} xTB} & \textbf{E\textsubscript{2} native} & \textbf{E\textsubscript{2} xTB} & \textbf{Mean native} & \textbf{Mean xTB} & \textbf{Shift} & \textbf{QC status} \\
+\midrule
+\endfirsthead
+\multicolumn{9}{@{}l@{}}{\emph{Table S11 (continued)}} \\
+\toprule
+\textbf{Candidate} & \textbf{E\textsubscript{1} native} & \textbf{E\textsubscript{1} xTB} & \textbf{E\textsubscript{2} native} & \textbf{E\textsubscript{2} xTB} & \textbf{Mean native} & \textbf{Mean xTB} & \textbf{Shift} & \textbf{QC status} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{9}{@{}r@{}}{\emph{Continued on next page}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}N'-ethyl-\allowbreak{}5,\allowbreak{}10-\allowbreak{}dihydro\-phenazine & −0.016 & −0.028 & — & +0.885 & — & +0.428 & — & PARTIAL (2/\allowbreak{}3: ox2 hessian asymmetry) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}N'-methyl-\allowbreak{}5,\allowbreak{}10-\allowbreak{}dihydro\-phenazine & +0.022 & +0.027 & +1.023 & +0.914 & +0.522 & +0.471 & +0.052 & CONFIRMED (3/\allowbreak{}3 states) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}N'-(2-\allowbreak{}methoxy\-ethyl)-\allowbreak{}5,\allowbreak{}10-\allowbreak{}dihydro\-phenazine & +0.025 & +0.013 & +1.077 & +0.935 & +0.551 & +0.474 & +0.077 & CONFIRMED (3/\allowbreak{}3 states) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}N'-(2,\allowbreak{}2,\allowbreak{}2-\allowbreak{}tri\-fluoro\-ethyl)-\allowbreak{}5,\allowbreak{}10-\allowbreak{}dihydro\-phenazine & +0.169 & +0.151 & — & +1.096 & — & +0.624 & — & PARTIAL (2/\allowbreak{}3: ox2 hessian asymmetry) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}N'-ethyl-\allowbreak{}2,\allowbreak{}7-\allowbreak{}dimethyl-\allowbreak{}5,\allowbreak{}10-\allowbreak{}dihydro\-phenazine & −0.157 & −0.138 & +0.857 & +0.730 & +0.350 & +0.296 & +0.054 & CONFIRMED (3/\allowbreak{}3 states) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}N'-ethyl-\allowbreak{}2,\allowbreak{}7-\allowbreak{}dimethoxy-\allowbreak{}5,\allowbreak{}10-\allowbreak{}dihydro\-phenazine & −0.222 & −0.223 & +0.731 & +0.636 & +0.254 & +0.206 & +0.048 & CONFIRMED (3/\allowbreak{}3 states) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}3,\allowbreak{}7-\allowbreak{}dimethoxy\-pheno\-thiazine & +0.348 & +0.366 & — & +1.191 & — & +0.778 & — & PARTIAL (2/\allowbreak{}3: ox2 hessian asymmetry) \\
+\end{xltabular}
+}
+\end{landscape}
+Across the 7 catholytes, 4 pass all three redox states at the native DFT-frequency tier and 3 pass neutral and radical-cation (\texttt{ox1}) states while their dication (\texttt{ox2}) Hessians are held automatically because the Hessian asymmetry exceeded the 10\textsuperscript{−6} Ha/Bohr\textsuperscript{2} QC threshold. All 18 of 21 passing states are verified true minima (lowest vibrational frequency 15.76 to 27.80 cm\textsuperscript{−1}, maximum gradient ≤ 6.81e-05 Ha/Bohr, maximum finite-difference error ≤ 3.55e-05, maximum Hessian asymmetry ≤ 1.31e-07 Ha/Bohr\textsuperscript{2}).
+
+\begin{landscape}
+\section{Multi-tier data acquisition and expanded DFT+SMD candidates}
+
+\noindent \textbf{Table S12a.} Complete DFT+SMD results (gas-phase xTB thermal tier; matched xTB-tier Fc/Fc\textsuperscript{+} = 4.3553 V) for all 30 newly scored candidates from the gap-driven three-tier acquisition campaign (6 targeted calibration seeds at \texttt{nconf = 3}, 20 Tier-1-promoted catholytes and 4 converged Tier-1-promoted anolytes at \texttt{nconf = 1}). Candidates marked \texttt{OK \allowbreak{}(\allowbreak{}1e raw; E2 borderline)\allowbreak{}} have raw E\textsubscript{2} in \texttt{\allowbreak{}(\allowbreak{}2.\allowbreak{}0, 2.\allowbreak{}4]} V and are expected to lie inside the experimental +2.0 V MeCN/TBAPF\textsubscript{6} window once the systematic +0.37–0.55 V catholyte second-wave bias is accounted for. Source: \texttt{data/\allowbreak{}manuscript/\allowbreak{}expanded\_\allowbreak{}tier2\_\allowbreak{}scored\_\allowbreak{}2026-\allowbreak{}11-\allowbreak{}27.\allowbreak{}csv} and \texttt{manuscript/\allowbreak{}evidence/\allowbreak{}2026-\allowbreak{}11-\allowbreak{}27\_\allowbreak{}multitier\_\allowbreak{}funnel/\allowbreak{}summary.\allowbreak{}json}; CSV copy \texttt{si\_\allowbreak{}tables/\allowbreak{}S12\_\allowbreak{}expanded\_\allowbreak{}tier2\_\allowbreak{}candidates.\allowbreak{}csv}.
+
+{
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\LTleft}{0pt}\setlength{\LTright}{0pt}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}Xlrrrr>{\raggedleft\arraybackslash}p{1.55cm}r>{\raggedright\arraybackslash}p{4.3cm}@{}}
+\toprule
+\textbf{Candidate} & \textbf{Family} & \textbf{E\textsubscript{1} (V)} & \textbf{E\textsubscript{2} (V)} & \textbf{E\_\allowbreak{}mean (V)} & \textbf{n} & \textbf{Cap (mAh g\textsuperscript{−1})} & \textbf{$\langle$S\textsuperscript{2}$\rangle$} & \textbf{QC status} \\
+\midrule
+\endfirsthead
+\multicolumn{9}{@{}l@{}}{\emph{Table S12a (continued)}} \\
+\toprule
+\textbf{Candidate} & \textbf{Family} & \textbf{E\textsubscript{1} (V)} & \textbf{E\textsubscript{2} (V)} & \textbf{E\_\allowbreak{}mean (V)} & \textbf{n} & \textbf{Cap (mAh g\textsuperscript{−1})} & \textbf{$\langle$S\textsuperscript{2}$\rangle$} & \textbf{QC status} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{9}{@{}r@{}}{\emph{Continued on next page}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)\allowbreak{}phenoxazine & phenoxazine (p-\allowbreak{}type) & +0.512 & +1.638 & +1.075 & 2 & 179.1 & 0.7713 & OK (2e) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}3,\allowbreak{}7-\allowbreak{}dimethylphenoxazine & phenoxazine (p-\allowbreak{}type) & +0.359 & +1.410 & +0.884 & 2 & 163.7 & 0.7717 & OK (2e) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}3,\allowbreak{}7-\allowbreak{}dimethoxyphenoxazine & phenoxazine (p-\allowbreak{}type) & +0.180 & +1.156 & +0.668 & 2 & 149.1 & 0.7721 & OK (2e) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}3,\allowbreak{}7-\allowbreak{}dimethylpheno\-thiazine & pheno\-thiazine (p-\allowbreak{}type) & +0.493 & +1.370 & +0.931 & 2 & 156.1 & 0.7692 & OK (2e) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}3,\allowbreak{}7-\allowbreak{}difluoropheno\-thiazine & pheno\-thiazine (p-\allowbreak{}type) & +0.689 & +1.622 & +1.155 & 2 & 152.5 & 0.7710 & OK (2e) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}N'-ethyl-\allowbreak{}2,\allowbreak{}7-\allowbreak{}difluoro-\allowbreak{}5,\allowbreak{}10-\allowbreak{}dihydro\-phenazine & phenazine (p-\allowbreak{}type) & +0.036 & +0.962 & +0.499 & 2 & 147.9 & 0.7683 & OK (2e) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}2,\allowbreak{}7-\allowbreak{}difluoro-\allowbreak{}9,\allowbreak{}9-\allowbreak{}dimethyl-\allowbreak{}9,\allowbreak{}10-\allowbreak{}dihydroacridine & acridan (p-\allowbreak{}type) & +0.774 & +1.872 & +1.323 & 2 & 148.3 & 0.7881 & OK (2e) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}9,\allowbreak{}9-\allowbreak{}dimethyl-\allowbreak{}9,\allowbreak{}10-\allowbreak{}dihydroacridine & acridan (p-\allowbreak{}type) & +0.788 & +1.940 & +1.364 & 2 & 164.7 & 0.7893 & OK (2e) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}3,\allowbreak{}6-\allowbreak{}dichlorocarbazole & carbazole (p-\allowbreak{}type) & +1.307 & +2.517 & +1.307 & 1 & 76.1 & 0.7928 & OK (1e in window) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}3,\allowbreak{}6-\allowbreak{}difluorocarbazole & carbazole (p-\allowbreak{}type) & +1.166 & +2.398 & +1.166 & 1 & 83.9 & 0.7895 & OK (1e raw; E2 borderline) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)\allowbreak{}carbazole & carbazole (p-\allowbreak{}type) & +1.176 & +2.015 & +1.176 & 1 & 94.6 & 0.7911 & OK (1e raw; E2 borderline) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}3,\allowbreak{}6-\allowbreak{}dimethylcarbazole & carbazole (p-\allowbreak{}type) & +0.978 & +2.094 & +0.978 & 1 & 86.1 & 0.7905 & OK (1e raw; E2 borderline) \\
+1-\allowbreak{}(4-\allowbreak{}methyl\-benzyl\-oxy)-\allowbreak{}2,\allowbreak{}5-\allowbreak{}difluoro-\allowbreak{}4-\allowbreak{}ethoxybenzene & dialkoxybenzene (p-\allowbreak{}type) & +1.045 & +2.025 & +1.045 & 1 & 92.3 & 0.7692 & OK (1e raw; E2 borderline) \\
+1-\allowbreak{}(4-\allowbreak{}methyl\-benzyl\-oxy)-\allowbreak{}2,\allowbreak{}5-\allowbreak{}dimethyl-\allowbreak{}4-\allowbreak{}ethoxybenzene & dialkoxybenzene (p-\allowbreak{}type) & +0.729 & +1.950 & +1.339 & 2 & 189.8 & 0.7669 & OK (2e) \\
+1-\allowbreak{}(4-\allowbreak{}methyl\-benzyl\-oxy)-\allowbreak{}2,\allowbreak{}5-\allowbreak{}difluoro-\allowbreak{}4-\allowbreak{}methoxybenzene & dialkoxybenzene (p-\allowbreak{}type) & +1.127 & +2.012 & +1.127 & 1 & 97.0 & 0.7691 & OK (1e raw; E2 borderline) \\
+1-\allowbreak{}(4-\allowbreak{}methyl\-benzyl\-oxy)-\allowbreak{}2,\allowbreak{}5-\allowbreak{}dimethyl-\allowbreak{}4-\allowbreak{}methoxybenzene & dialkoxybenzene (p-\allowbreak{}type) & +0.746 & +2.002 & +0.746 & 1 & 99.9 & 0.7669 & OK (1e raw; E2 borderline) \\
+1-\allowbreak{}(4-\allowbreak{}methyl\-benzyl\-oxy)-\allowbreak{}4-\allowbreak{}methoxybenzene & dialkoxybenzene (p-\allowbreak{}type) & +0.938 & +1.971 & +1.454 & 2 & 223.1 & 0.7658 & OK (2e) \\
+1-\allowbreak{}(4-\allowbreak{}methyl\-benzyl\-oxy)-\allowbreak{}4-\allowbreak{}(2-\allowbreak{}methoxy\-ethoxy)\allowbreak{}benzene & dialkoxybenzene (p-\allowbreak{}type) & +0.946 & +2.115 & +0.946 & 1 & 94.3 & 0.7659 & OK (1e raw; E2 borderline) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}N'-2-\allowbreak{}cyanoethyl-\allowbreak{}2,\allowbreak{}7-\allowbreak{}dicyano-\allowbreak{}5,\allowbreak{}10-\allowbreak{}dihydro\-phenazine & phenazine (p-\allowbreak{}type) & +0.493 & +1.434 & +0.963 & 2 & 133.5 & 0.7677 & OK (2e) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}N'-methyl-\allowbreak{}2,\allowbreak{}7-\allowbreak{}dicyano-\allowbreak{}5,\allowbreak{}10-\allowbreak{}dihydro\-phenazine & phenazine (p-\allowbreak{}type) & +0.447 & +1.317 & +0.882 & 2 & 147.9 & 0.7688 & OK (2e) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}2,\allowbreak{}8-\allowbreak{}dicyanophenoxazine & phenoxazine (p-\allowbreak{}type) & +0.914 & +2.069 & +0.914 & 1 & 76.7 & 0.7712 & OK (1e raw; E2 borderline) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}3,\allowbreak{}7-\allowbreak{}dicyanophenoxazine & phenoxazine (p-\allowbreak{}type) & +0.976 & +2.125 & +0.976 & 1 & 76.7 & 0.7771 & OK (1e raw; E2 borderline) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}3-\allowbreak{}cyanophenoxazine & phenoxazine (p-\allowbreak{}type) & +0.740 & +1.868 & +1.304 & 2 & 165.2 & 0.7738 & OK (2e) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}2,\allowbreak{}8-\allowbreak{}dicyanopheno\-thiazine & pheno\-thiazine (p-\allowbreak{}type) & +0.993 & +1.985 & +1.489 & 2 & 146.7 & 0.7687 & OK (2e) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}3,\allowbreak{}7-\allowbreak{}dicyanopheno\-thiazine & pheno\-thiazine (p-\allowbreak{}type) & +1.043 & +2.004 & +1.043 & 1 & 73.3 & 0.7689 & OK (1e raw; E2 borderline) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}3-\allowbreak{}cyanopheno\-thiazine & pheno\-thiazine (p-\allowbreak{}type) & +0.835 & +1.769 & +1.302 & 2 & 157.4 & 0.7685 & OK (2e) \\
+2-\allowbreak{}(4-\allowbreak{}methyl\-benzyl\-oxy)-\allowbreak{}6-\allowbreak{}dimethylaminoanthra\-cene-\allowbreak{}9,\allowbreak{}10-\allowbreak{}dione & quinone (n-\allowbreak{}type) & -1.177 & -1.901 & -1.539 & 2 & 139.8 & 0.7744 & OK (2e) \\
+6-\allowbreak{}(4-\allowbreak{}methyl\-benzyl\-oxy)-\allowbreak{}2,\allowbreak{}3-\allowbreak{}dimethoxy-\allowbreak{}quinoxaline & quinoxaline (n-\allowbreak{}type) & -2.141 & -2.830 & -2.486 & 2 & 166.3 & 0.7669 & HELD (coverage) \\
+2-\allowbreak{}(4-\allowbreak{}methyl\-benzyl\-oxy)-\allowbreak{}7-\allowbreak{}methoxy-\allowbreak{}9H-\allowbreak{}fluoren-\allowbreak{}9-\allowbreak{}one & fluorenone (n-\allowbreak{}type) & -1.372 & -3.387 & -1.372 & 1 & 78.3 & 0.7662 & OK (1e in window) \\
+2-\allowbreak{}(4-\allowbreak{}methyl\-benzyl\-oxy)-\allowbreak{}7-\allowbreak{}(dimethylamino)-\allowbreak{}9H-\allowbreak{}fluoren-\allowbreak{}9-\allowbreak{}one & fluorenone (n-\allowbreak{}type) & -1.417 & -3.390 & -1.417 & 1 & 75.4 & 0.7665 & OK (1e in window) \\
+\end{xltabular}
+}
+\end{landscape}
+\noindent \textbf{Table S12b.} Tier-3 canonical projected native DFT-frequency confirmation (\texttt{r²SCAN-\allowbreak{}D4/\allowbreak{}def2-\allowbreak{}SVP\allowbreak{}(\allowbreak{}D)\allowbreak{}/\allowbreak{}SMD}, matched projected native Fc/Fc\textsuperscript{+} = 4.3792 V) and quantitative solution-phase SMD inner-sphere reorganization energies (λ\textsubscript{1} / λ\textsubscript{2}) for the three new headline Table 3 leads. Source: \texttt{manuscript/\allowbreak{}evidence/\allowbreak{}2026-\allowbreak{}11-\allowbreak{}27\_\allowbreak{}gpu\_\allowbreak{}checks/\allowbreak{}tier3\_\allowbreak{}table3\_\allowbreak{}leads.\allowbreak{}json}.
+
+{
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\LTleft}{0pt}\setlength{\LTright}{0pt}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedleft\arraybackslash}p{1.95cm}>{\raggedleft\arraybackslash}p{1.95cm}rll@{}}
+\toprule
+\textbf{Lead candidate} & \textbf{E\textsubscript{1} native (V)} & \textbf{E\textsubscript{2} native (V)} & \textbf{E\_\allowbreak{}mean (V)} & \textbf{λ\textsubscript{1} / λ\textsubscript{2} SMD (eV)} & \textbf{n\_\allowbreak{}imag (ν\_\allowbreak{}min)} \\
+\midrule
+\endfirsthead
+\multicolumn{6}{@{}l@{}}{\emph{Table S12b (continued)}} \\
+\toprule
+\textbf{Lead candidate} & \textbf{E\textsubscript{1} native (V)} & \textbf{E\textsubscript{2} native (V)} & \textbf{E\_\allowbreak{}mean (V)} & \textbf{λ\textsubscript{1} / λ\textsubscript{2} SMD (eV)} & \textbf{n\_\allowbreak{}imag (ν\_\allowbreak{}min)} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{6}{@{}r@{}}{\emph{Continued on next page}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)\allowbreak{}phenoxazine & +0.520 & +1.736 & +1.128 & 0.118 / 0.125 & 0 (+22.1 cm\textsuperscript{−1}) \\
+N-\allowbreak{}(4-\allowbreak{}methyl\-benzyl)-\allowbreak{}3-\allowbreak{}cyanophenoxazine & +0.745 & +1.943 & +1.344 & 0.114 / 0.110 & 0 (+15.2 cm\textsuperscript{−1}) \\
+2-\allowbreak{}(4-\allowbreak{}methyl\-benzyl\-oxy)-\allowbreak{}6-\allowbreak{}(dimethylamino)\allowbreak{}anthra\-quinone & -1.262 & -2.113 & -1.688 & 0.187 / 0.191 & 0 (+11.1 cm\textsuperscript{−1}) \\
+\end{xltabular}
+}
+\noindent \textbf{Table S12c.} Within-pool leave-one-out (LOO) UMA-S-1.2.1 surrogate accuracy (separating viologen anolytes from catholytes on +1/0 and +2/+1 couples to avoid two-cluster correlation inflation) and prospective Tier-2 DFT+SMD accuracy across all 30 newly scored candidates (overall r = 0.986, MAE = 0.226 V, RMSE = 0.302 V, bias = -0.016 V).
+
+{
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\LTleft}{0pt}\setlength{\LTright}{0pt}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}Xrrrr@{}}
+\toprule
+\textbf{Pool : Couple} & \textbf{n} & \textbf{LOO r} & \textbf{LOO MAE (V)} & \textbf{LOO RMSE (V)} \\
+\midrule
+\endfirsthead
+\multicolumn{5}{@{}l@{}}{\emph{Table S12c (continued)}} \\
+\toprule
+\textbf{Pool : Couple} & \textbf{n} & \textbf{LOO r} & \textbf{LOO MAE (V)} & \textbf{LOO RMSE (V)} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{5}{@{}r@{}}{\emph{Continued on next page}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+anolyte:-1/-2 & 64 & 0.604 & 0.139 & 0.166 \\
+anolyte:0/-1 & 65 & 0.671 & 0.113 & 0.143 \\
+anolyte:1/\allowbreak{}0 & 19 & 0.722 & 0.077 & 0.111 \\
+anolyte:2/\allowbreak{}1 & 18 & -0.437 & 0.132 & 0.137 \\
+catholyte:1/\allowbreak{}0 & 6 & 0.995 & 0.010 & 0.012 \\
+catholyte:2/\allowbreak{}1 & 6 & 0.900 & 0.065 & 0.073 \\
+\end{xltabular}
+}
+Prospective Tier-2 accuracy by scaffold family (predicted UMA mean vs realized DFT+SMD 2e mean):
+
+{
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\LTleft}{0pt}\setlength{\LTright}{0pt}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}Xr>{\raggedleft\arraybackslash}p{2.45cm}>{\raggedleft\arraybackslash}p{2.45cm}@{}}
+\toprule
+\textbf{Family} & \textbf{n} & \textbf{Prospective MAE (V)} & \textbf{Prospective bias (V)} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l@{}}{\emph{Continued from previous page}} \\
+\toprule
+\textbf{Family} & \textbf{n} & \textbf{Prospective MAE (V)} & \textbf{Prospective bias (V)} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{4}{@{}r@{}}{\emph{Continued on next page}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+acridan (p-\allowbreak{}type) & 2 & 0.200 & -0.200 \\
+carbazole (p-\allowbreak{}type) & 4 & 0.286 & -0.286 \\
+dialkoxybenzene (p-\allowbreak{}type) & 6 & 0.231 & -0.231 \\
+fluorenone (n-\allowbreak{}type) & 2 & 0.778 & +0.778 \\
+phenazine (p-\allowbreak{}type) & 3 & 0.174 & +0.174 \\
+pheno\-thiazine (p-\allowbreak{}type) & 5 & 0.077 & -0.043 \\
+phenoxazine (p-\allowbreak{}type) & 6 & 0.104 & -0.028 \\
+quinone (n-\allowbreak{}type) & 1 & 0.056 & +0.056 \\
+quinoxaline (n-\allowbreak{}type) & 1 & 0.689 & +0.689 \\
+\end{xltabular}
+}
+\textbf{Gas-phase xTB imaginary-mode audit.} Across the stored legacy xTB-tier records (gas-phase GFN2-xTB Hessian at fixed DFT+SMD geometries), 15 of 273 baseline-pool states (max 2 imaginary modes) and 3 of 90 Tier-2 states (max 2 imaginary modes) exhibit non-zero gas-phase xTB imaginary frequencies; all 9 states of the three Tier-3 leads are verified true minima (0 imaginary modes) under canonical projected native solution-DFT Hessians (Table S12b).
+
+\textbf{Phenoxazine parent anchor check.} To calibrate the phenoxazine catholyte family directly against experiment, 10-methylphenoxazine was evaluated with the same \texttt{r²SCAN-\allowbreak{}D4/\allowbreak{}def2-\allowbreak{}SVP/\allowbreak{}SMD → ωB97M-\allowbreak{}V/\allowbreak{}def2-\allowbreak{}TZVPD/\allowbreak{}SMD} protocol (xTB thermal tier, Fc/Fc\textsuperscript{+} = 4.3553 V; \texttt{manuscript/\allowbreak{}evidence/\allowbreak{}2026-\allowbreak{}11-\allowbreak{}27\_\allowbreak{}gpu\_\allowbreak{}checks/\allowbreak{}poz\_\allowbreak{}anchor.\allowbreak{}json}). Computed E\textsubscript{1} = +0.475 V vs Fc/Fc\textsuperscript{+} (E\textsubscript{2} = +1.619 V; \texttt{ox1} $\langle$S\textsuperscript{2}$\rangle$ = 0.7724) against the experimental value of +0.250 V in MeCN [Yan 2022], giving a family E\textsubscript{1} bias of +0.225 V (note: E\textsubscript{2} of unsubstituted 10-methylphenoxazine is chemically irreversible in MeCN and uncalibrated).
+
+End-to-end acquisition across all 125 systematically enumerated grafts (plus 6 targeted seeds, bringing the unified ledger to 223 candidates across 13 families) required \textasciitilde{}16.7 H100 GPU-h versus \textasciitilde{}156 H100 GPU-h for brute-force multi-seed DFT (\textasciitilde{}9.3× fewer GPU-hours). On the 20-candidate Tier-2 catholyte batch (3× H100, LPT scheduling, \texttt{-\allowbreak{}-\allowbreak{}nconf 1}, \texttt{-\allowbreak{}-\allowbreak{}skip-\allowbreak{}cross-\allowbreak{}points}), wall time was 1.79 h (5.23 H100 GPU-h total, 0.26 H100 GPU-h/candidate, 97.4\% multi-GPU utilization).
+
 \end{document}
