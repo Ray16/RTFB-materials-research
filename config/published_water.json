@@ -1,0 +1,165 @@
+{
+  "solvent": "water",
+  "fit_offset_V": 0,
+  "systems": [
+    {
+      "id": "pub_npr2v",
+      "name": "Bis(3-trimethylammoniopropyl)viologen",
+      "seed_smiles": "C[N+](C)(C)CCC[n+]1ccc(-c2cc[n+](CCC[N+](C)(C)C)cc2)cc1",
+      "charges": [
+        4,
+        3,
+        2
+      ],
+      "multiplicities": [
+        1,
+        2,
+        1
+      ],
+      "E_exp_V_vs_SHE": -0.535,
+      "E_steps_exp_V_vs_SHE": [
+        -0.35,
+        -0.72
+      ],
+      "doi": "10.1016/j.chempr.2017.11.001",
+      "pH": 7,
+      "mechanism": "pure_ET",
+      "role": "two_electron",
+      "notes": ""
+    },
+    {
+      "id": "pub_npr2ttz",
+      "name": "Ammonium-terminated thiazolothiazole-extended viologen",
+      "seed_smiles": "C[N+](C)(C)CCC[n+]1ccc(-c2nc3sc(-c4cc[n+](CCC[N+](C)(C)C)cc4)nc3s2)cc1",
+      "charges": [
+        4,
+        3,
+        2
+      ],
+      "multiplicities": [
+        1,
+        2,
+        1
+      ],
+      "E_exp_V_vs_SHE": -0.44,
+      "E_steps_exp_V_vs_SHE": null,
+      "doi": "10.1002/anie.201710517",
+      "pH": 7,
+      "mechanism": "pure_ET",
+      "role": "two_electron",
+      "notes": "Reported two-electron formal potential; do not assign invented separate E1/E2 targets."
+    },
+    {
+      "id": "pub_npr2pv",
+      "name": "Ammonium-terminated phenylene-bridged bispyridinium",
+      "seed_smiles": "C[N+](C)(C)CCC[n+]1ccc(-c2ccc(-c3cc[n+](CCC[N+](C)(C)C)cc3)cc2)cc1",
+      "charges": [
+        4,
+        3,
+        2
+      ],
+      "multiplicities": [
+        1,
+        2,
+        1
+      ],
+      "E_exp_V_vs_SHE": -0.77,
+      "E_steps_exp_V_vs_SHE": null,
+      "doi": "10.1021/acsami.1c09019",
+      "pH": 7,
+      "mechanism": "pure_ET",
+      "role": "two_electron",
+      "notes": "Two overlapping sequential reductions. CV 0.5 M NaCl; flow cell 2 M NaCl. pH reported neutral, modeled as 7."
+    },
+    {
+      "id": "pub_hotempo",
+      "name": "4-Hydroxy-TEMPO",
+      "seed_smiles": "O=[N+]1C(C)(C)CC(O)CC1(C)C",
+      "charges": [
+        1,
+        0
+      ],
+      "multiplicities": [
+        1,
+        2
+      ],
+      "E_exp_V_vs_SHE": 0.8,
+      "E_steps_exp_V_vs_SHE": null,
+      "doi": "10.1002/aenm.201501449",
+      "pH": 7,
+      "mechanism": "pure_ET",
+      "role": "one_electron_catholyte_control",
+      "notes": ""
+    },
+    {
+      "id": "pub_nmetempo",
+      "name": "4-Trimethylammonium-TEMPO",
+      "seed_smiles": "O=[N+]1C(C)(C)CC([N+](C)(C)C)CC1(C)C",
+      "charges": [
+        2,
+        1
+      ],
+      "multiplicities": [
+        1,
+        2
+      ],
+      "E_exp_V_vs_SHE": 0.94,
+      "E_steps_exp_V_vs_SHE": null,
+      "doi": "10.1021/acsami.1c09019",
+      "pH": 7,
+      "mechanism": "pure_ET",
+      "role": "one_electron_catholyte_control",
+      "notes": "CV in 0.5 M NaCl from supplied Pan full text; no potential fitted to this target."
+    },
+    {
+      "id": "pub_menprv",
+      "name": "Methyl-(3-trimethylammoniopropyl)viologen",
+      "seed_smiles": "C[n+]1ccc(-c2cc[n+](CCC[N+](C)(C)C)cc2)cc1",
+      "charges": [
+        3,
+        2,
+        1
+      ],
+      "multiplicities": [
+        1,
+        2,
+        1
+      ],
+      "E_exp_V_vs_SHE": -0.585,
+      "E_steps_exp_V_vs_SHE": [
+        -0.39,
+        -0.78
+      ],
+      "doi": "10.1016/j.chempr.2017.11.001",
+      "pH": 7,
+      "mechanism": "pure_ET",
+      "role": "two_electron",
+      "notes": "Experimental step potentials from DeBruler et al. Chem 2017, Table 1; neutral NaCl, potentials versus NHE treated as SHE convention."
+    },
+    {
+      "id": "pub_nprsprv",
+      "name": "Trimethylammoniopropyl-sulfopropyl viologen",
+      "seed_smiles": "C[N+](C)(C)CCC[n+]1ccc(-c2cc[n+](CCCS(=O)(=O)[O-])cc2)cc1",
+      "charges": [
+        2,
+        1,
+        0
+      ],
+      "multiplicities": [
+        1,
+        2,
+        1
+      ],
+      "E_exp_V_vs_SHE": -0.5549999999999999,
+      "E_steps_exp_V_vs_SHE": [
+        -0.37,
+        -0.74
+      ],
+      "doi": "10.1016/j.chempr.2017.11.001",
+      "pH": 7,
+      "mechanism": "pure_ET",
+      "role": "two_electron",
+      "notes": "Experimental step potentials from DeBruler et al. Chem 2017, Table 1; neutral NaCl, potentials versus NHE treated as SHE convention."
+    }
+  ]
+}

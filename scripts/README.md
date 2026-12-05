@@ -50,3 +50,35 @@ contains its `calcs/` and `library/`, and put `xtb` on `PATH` (or set `XTB_BIN`)
 | Throughput table (`manuscript/tables/throughput_measured.csv`) | `validation/throughput_report.py` |
 | Readiness records (`readiness_*.csv`) | `python -m redox.quality.readiness` |
 | Worked-example replays | `validation/check_refactor_oracles.py` |
+
+## Published aqueous systems
+
+`next_steps/run_published_aqueous.py` evaluates literature potentials using the
+existing electronic-structure protocol with named water SMD/ALPB solvent settings.
+Inputs are `config/published_water.json`, `config/benchmark_water.py`, and
+`data/raw/validation/aqueous_multielectron/aqueous_multielectron.csv`.
+It retains separate first-step, second-step, overall PCET and unresolved
+two-electron comparisons, and applies no fitted potential offset.
+
+```bash
+# CPU-only analysis of available records; also makes the parity plot.
+OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \
+python scripts/next_steps/run_published_aqueous.py --plot
+
+# Explicit computation: run only through gpu_reserve with suitable CPU affinity.
+# --only selects a disjoint added batch; --worker/--workers partition molecules.
+gpu_reserve run GPU_INDEX --label published-aqueous -- \
+  taskset -c CPU_SET env OMP_NUM_THREADS=2 OMP_THREAD_LIMIT=2 \
+  MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMEXPR_NUM_THREADS=2 XTB_THREADS=2 \
+  python scripts/next_steps/run_published_aqueous.py --compute
+```
+
+Records and reports use the existing
+`results/next_steps_2026-12-01/aqueous/` campaign; figures use its sibling
+`figures/`. The report states completed/missing counts. Do not launch overlapping
+worker selections while an earlier worker is active. Successful cached states
+are reused; failed convergence or mode checks are reported as errors.
+The legacy methyl-substituted thiazolothiazole dication is excluded from the
+exact published ammonium-terminated tetracation comparison. Historical PCET pKa
+assumptions remain explicit, and methyl viologen's second reduction is excluded
+from reversible two-electron validation statistics.

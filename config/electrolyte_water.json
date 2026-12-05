@@ -1,0 +1,30 @@
+{
+  "solvent": {
+    "name": "water",
+    "abbrev": "H2O",
+    "model": "SMD",
+    "eps_r": 78.3553,
+    "refractive_index": 1.333,
+    "eps_optical": 1.776889,
+    "solvent_probe_radius_A": 1.40,
+    "source": "CRC Handbook / PySCF SMD water parameters at 298.15 K"
+  },
+  "reference": {
+    "default_scale": "V vs SHE",
+    "she_abs_truhlar_V": 4.28,
+    "she_abs_iupac_V": 4.44,
+    "she_abs_note": "For 2e-/2H+ PCET couples, E_PCET(pH=0 vs SHE) = -[G(QH2) - G(Q) - G(H2,g)]/(2F) eliminates both E_abs(SHE) and G(H+,aq). For pure outer-sphere ET couples (e.g. viologens), Truhlar SMD-consistent E_abs(SHE) = 4.28 V is used alongside optional internal aqueous calibration.",
+    "pcet_h2_protocol": "wB97M-V/def2-TZVPD(gas) + GFN2-xTB RRHO (298.15 K, 1 atm)"
+  },
+  "electrochemical_window_V_vs_SHE": {
+    "pH0_thermodynamic": [0.0, 1.229],
+    "pH7_thermodynamic": [-0.414, 0.815],
+    "pH14_thermodynamic": [-0.828, 0.401],
+    "carbon_electrode_kinetic_pH7": [-0.90, 1.30]
+  },
+  "supporting_electrolytes": {
+    "acidic": "1 M H2SO4 (pH 0)",
+    "neutral": "1 M NaCl or KCl (pH 7)",
+    "alkaline": "1 M KOH or NaOH (pH 14)"
+  }
+}
