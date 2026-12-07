@@ -34,7 +34,7 @@ def test_reported_extended_viologen_steps():
 
 def test_graft_connectivity_check_rejects_positional_isomer():
     spec = importlib.util.spec_from_file_location(
-        "merrifield_replay", ROOT / "scripts/next_steps/replay_merrifield_aqueous.py"
+        "merrifield_replay", ROOT / "scripts/validation/replay_merrifield_aqueous.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -53,30 +53,46 @@ def test_water_config_keeps_static_and_optical_response_distinct():
 
 
 def test_cache_does_not_accept_wrong_solvent_or_spin(tmp_path):
-    spec = importlib.util.spec_from_file_location("published_aqueous", ROOT / "scripts/next_steps/run_published_aqueous.py")
+    spec = importlib.util.spec_from_file_location("published_aqueous", ROOT / "scripts/validation/evaluate_published_aqueous.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    module.CALCS = tmp_path
     slot = tmp_path / "example"
     slot.mkdir()
     record = dict(ok=True, solvent="acetonitrile", charge=4, mult=1, n_imag=0)
     (slot / "result.json").write_text(json.dumps(record))
     import pytest
     with pytest.raises(ValueError):
-        module.read_record("example", 4, 1)
+        module.read_record(tmp_path, "example", 4, 1)
     record["solvent"] = "water"
     record["mult"] = 3
     (slot / "result.json").write_text(json.dumps(record))
     with pytest.raises(ValueError):
-        module.read_record("example", 4, 1)
+        module.read_record(tmp_path, "example", 4, 1)
+
+
+def test_published_cache_binds_seed_and_preserves_flagged_thermal_receipt(tmp_path):
+    import pytest
+    spec = importlib.util.spec_from_file_location(
+        "published_cache", ROOT / "scripts/validation/evaluate_published_aqueous.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    slot = tmp_path / "state"
+    slot.mkdir()
+    record = dict(ok=True, solvent="water", charge=1, mult=2, n_imag=1, G_eV=-30.0, smiles="C[NH3+]")
+    (slot / "result.json").write_text(json.dumps(record))
+    with pytest.raises(ValueError, match="seed identity"):
+        module.read_record(tmp_path, "state", 1, 2, seed_smiles="CC[NH3+]", require_minimum=False)
+    with pytest.raises(ValueError, match="mode check"):
+        module.read_record(tmp_path, "state", 1, 2, seed_smiles=record["smiles"])
+    assert module.read_record(tmp_path, "state", 1, 2, seed_smiles=record["smiles"], require_minimum=False) == record
 
 
 def test_empty_cache_reports_pending_without_launching_qm(tmp_path):
-    spec = importlib.util.spec_from_file_location("published_empty", ROOT / "scripts/next_steps/run_published_aqueous.py")
+    spec = importlib.util.spec_from_file_location("published_empty", ROOT / "scripts/validation/evaluate_published_aqueous.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    module.CALCS = tmp_path
-    report = module.analyze()
+    report = module.analyze(tmp_path)
     assert report["completed_systems"] == 0
     assert len(report["missing"]) == report["target_systems"]
     assert report["overall_statistics"]["MAE_V"] is None
@@ -85,7 +101,7 @@ def test_empty_cache_reports_pending_without_launching_qm(tmp_path):
 def test_relative_diagnostic_cancels_offset_without_changing_baseline():
     import copy
     import pytest
-    spec = importlib.util.spec_from_file_location("published_diagnostic", ROOT / "scripts/next_steps/run_published_aqueous.py")
+    spec = importlib.util.spec_from_file_location("published_diagnostic", ROOT / "scripts/validation/evaluate_published_aqueous.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     def record(g, thermal=0):
@@ -113,7 +129,7 @@ def test_relative_diagnostic_cancels_offset_without_changing_baseline():
 
 
 def test_reference_diagnostic_reports_missing_reference():
-    spec = importlib.util.spec_from_file_location("published_no_reference", ROOT / "scripts/next_steps/run_published_aqueous.py")
+    spec = importlib.util.spec_from_file_location("published_no_reference", ROOT / "scripts/validation/evaluate_published_aqueous.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert module.reference_diagnostics(dict(comparisons=[]))["status"].startswith("missing")

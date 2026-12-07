@@ -1,0 +1,642 @@
+{
+  "schema_version": 1,
+  "source_sha256": {
+    "aqueous/aqueous_benchmark_and_candidates.json": "33640921efa11bd454b504e2fde8c81cdc3aac177f4e05cd50c50d749e86d15c",
+    "grafting/aqueous_grafting_dg.json": "a73c7b6f9218d06a9e4d7508293947121b8f56321adfea4d7bb9ba0bb3c56a1f",
+    "counterion/counterion_validation.json": "54a38577c92cc24576b08cd2cedda16c906e110edc2905064412bd04409204a4",
+    "counterion/calcs/ci_cl_water/result.json": "6828ec8445bfe7830e564feddb8da64e97fafeda5a9e2cd228ca0347dd1d7edf",
+    "counterion/calcs/ci_me4n_mecn/result.json": "eb5c2ef5b57d1aa5fb8dd10ef07f07605d18e4ee9551e7b0aa9e2d69437acc04",
+    "counterion/calcs/ci_pf6_mecn/result.json": "4d6f8cf8c8a4d6c2990ed9d97c2dc54c94380f62a7db2bf7fee8ad375755150b",
+    "aqueous/published_evaluation.json": "111a75f21dee334e460c47554fb03c9b2ddef6416f2e524fae87ae77992bb600"
+  },
+  "published_comparisons": [
+    {
+      "id": "aq_1_4_bq",
+      "name": "1,4-Benzoquinone",
+      "family": "quinone",
+      "mechanism": "PCET",
+      "pH": 0.0,
+      "quantity": "overall_PCET",
+      "E_calc_V": 0.6947597377022117,
+      "E_exp_V": 0.699,
+      "error_V": -0.004240262297788289,
+      "doi": "10.1039/C4SC03030C",
+      "thermal_qc_pass": true,
+      "qualification": "reference potential comparison"
+    },
+    {
+      "id": "aq_1_4_nq",
+      "name": "1,4-Naphthoquinone",
+      "family": "quinone",
+      "mechanism": "PCET",
+      "pH": 0.0,
+      "quantity": "overall_PCET",
+      "E_calc_V": 0.3864611392957027,
+      "E_exp_V": 0.47,
+      "error_V": -0.08353886070429728,
+      "doi": "10.1039/C4SC03030C",
+      "thermal_qc_pass": true,
+      "qualification": "reference potential comparison"
+    },
+    {
+      "id": "aq_lawsone",
+      "name": "2-Hydroxy-1,4-naphthoquinone (Lawsone)",
+      "family": "quinone",
+      "mechanism": "PCET",
+      "pH": 0.0,
+      "quantity": "overall_PCET",
+      "E_calc_V": 0.27191974357464055,
+      "E_exp_V": 0.36,
+      "error_V": -0.08808025642535944,
+      "doi": "10.1039/C4SC03030C",
+      "thermal_qc_pass": true,
+      "qualification": "reference potential comparison"
+    },
+    {
+      "id": "aq_aqs",
+      "name": "9,10-Anthraquinone-2-sulfonate (AQS)",
+      "family": "anthraquinone",
+      "mechanism": "PCET",
+      "pH": 0.0,
+      "quantity": "overall_PCET",
+      "E_calc_V": 0.06740458591610654,
+      "E_exp_V": 0.187,
+      "error_V": -0.11959541408389346,
+      "doi": "10.1039/C4SC03030C",
+      "thermal_qc_pass": true,
+      "qualification": "reference potential comparison"
+    },
+    {
+      "id": "aq_aqds",
+      "name": "9,10-Anthraquinone-2,7-disulfonate (AQDS)",
+      "family": "anthraquinone",
+      "mechanism": "PCET",
+      "pH": 0.0,
+      "quantity": "overall_PCET",
+      "E_calc_V": 0.11038002558069415,
+      "E_exp_V": 0.213,
+      "error_V": -0.10261997441930584,
+      "doi": "10.1038/nature12909",
+      "thermal_qc_pass": true,
+      "qualification": "reference potential comparison"
+    },
+    {
+      "id": "aq_2_6_dhaq",
+      "name": "2,6-Dihydroxyanthraquinone (2,6-DHAQ)",
+      "family": "anthraquinone",
+      "mechanism": "PCET",
+      "pH": 14.0,
+      "quantity": "overall_PCET",
+      "E_calc_V": -0.6620030860915198,
+      "E_exp_V": -0.68,
+      "error_V": 0.01799691390848024,
+      "doi": "10.1126/science.aab3033",
+      "thermal_qc_pass": true,
+      "qualification": "assumed reduced-state pKa; oxidized speciation unresolved"
+    },
+    {
+      "id": "aq_dhps",
+      "name": "7,8-Dihydroxyphenazine-2-sulfonate (DHPS)",
+      "family": "phenazine",
+      "mechanism": "PCET",
+      "pH": 14.0,
+      "quantity": "overall_PCET",
+      "E_calc_V": -0.5435152156032469,
+      "E_exp_V": -0.86,
+      "error_V": 0.3164847843967531,
+      "doi": "10.1038/s41560-018-0167-3",
+      "thermal_qc_pass": true,
+      "qualification": "assumed reduced-state pKa; oxidized speciation unresolved"
+    },
+    {
+      "id": "aq_aca",
+      "name": "Alloxazine-7-carboxylic acid (ACA)",
+      "family": "alloxazine",
+      "mechanism": "PCET",
+      "pH": 14.0,
+      "quantity": "overall_PCET",
+      "E_calc_V": -0.5741893301452703,
+      "E_exp_V": -0.62,
+      "error_V": 0.0458106698547297,
+      "doi": "10.1038/nenergy.2016.102",
+      "thermal_qc_pass": true,
+      "qualification": "assumed reduced-state pKa; oxidized speciation unresolved"
+    },
+    {
+      "id": "aq_mv",
+      "name": "Methyl viologen (MV2+)",
+      "family": "viologen",
+      "mechanism": "pure_ET",
+      "pH": 7.0,
+      "quantity": "E1",
+      "E_calc_V": -0.65004344284469,
+      "E_exp_V": -0.446,
+      "error_V": -0.20404344284468995,
+      "doi": "10.1021/jacs.6b10984",
+      "thermal_qc_pass": true,
+      "qualification": "first-step control; E2 is not a reversible-cycling validation target"
+    },
+    {
+      "id": "aq_mv",
+      "name": "Methyl viologen (MV2+)",
+      "family": "viologen",
+      "mechanism": "pure_ET",
+      "pH": 7.0,
+      "quantity": "E2",
+      "E_calc_V": -1.1469626901792074,
+      "E_exp_V": -0.78,
+      "error_V": -0.36696269017920735,
+      "doi": "10.1021/jacs.6b10984",
+      "thermal_qc_pass": true,
+      "qualification": "first-step control; E2 is not a reversible-cycling validation target"
+    },
+    {
+      "id": "aq_mv",
+      "name": "Methyl viologen (MV2+)",
+      "family": "viologen",
+      "mechanism": "pure_ET",
+      "pH": 7.0,
+      "quantity": "two_electron_mean",
+      "E_calc_V": -0.8985030665119487,
+      "E_exp_V": -0.613,
+      "error_V": -0.2855030665119487,
+      "doi": "10.1021/jacs.6b10984",
+      "thermal_qc_pass": true,
+      "qualification": "first-step control; E2 is not a reversible-cycling validation target"
+    },
+    {
+      "id": "pub_npr2v",
+      "name": "Bis(3-trimethylammoniopropyl)viologen",
+      "family": "viologen",
+      "mechanism": "pure_ET",
+      "pH": 7,
+      "quantity": "two_electron_mean",
+      "E_calc_V": -0.8179214522745317,
+      "E_exp_V": -0.535,
+      "error_V": -0.2829214522745317,
+      "doi": "10.1016/j.chempr.2017.11.001",
+      "thermal_qc_pass": true,
+      "qualification": "two_electron"
+    },
+    {
+      "id": "pub_npr2v",
+      "name": "Bis(3-trimethylammoniopropyl)viologen",
+      "family": "viologen",
+      "mechanism": "pure_ET",
+      "pH": 7,
+      "quantity": "E1",
+      "E_calc_V": -0.5628272697370269,
+      "E_exp_V": -0.35,
+      "error_V": -0.21282726973702693,
+      "doi": "10.1016/j.chempr.2017.11.001",
+      "thermal_qc_pass": true,
+      "qualification": "two_electron"
+    },
+    {
+      "id": "pub_npr2v",
+      "name": "Bis(3-trimethylammoniopropyl)viologen",
+      "family": "viologen",
+      "mechanism": "pure_ET",
+      "pH": 7,
+      "quantity": "E2",
+      "E_calc_V": -1.0730156348120365,
+      "E_exp_V": -0.72,
+      "error_V": -0.35301563481203657,
+      "doi": "10.1016/j.chempr.2017.11.001",
+      "thermal_qc_pass": true,
+      "qualification": "two_electron"
+    },
+    {
+      "id": "pub_npr2ttz",
+      "name": "Ammonium-terminated thiazolothiazole-extended viologen",
+      "family": "viologen",
+      "mechanism": "pure_ET",
+      "pH": 7,
+      "quantity": "two_electron_mean",
+      "E_calc_V": -0.754308418321016,
+      "E_exp_V": -0.44,
+      "error_V": -0.314308418321016,
+      "doi": "10.1002/anie.201710517",
+      "thermal_qc_pass": true,
+      "qualification": "two_electron"
+    },
+    {
+      "id": "pub_npr2ttz",
+      "name": "Ammonium-terminated thiazolothiazole-extended viologen",
+      "family": "viologen",
+      "mechanism": "pure_ET",
+      "pH": 7,
+      "quantity": "E1",
+      "E_calc_V": -0.6095186337854832,
+      "E_exp_V": -0.38,
+      "error_V": -0.2295186337854832,
+      "doi": "10.1002/anie.201710517",
+      "thermal_qc_pass": true,
+      "qualification": "two_electron"
+    },
+    {
+      "id": "pub_npr2ttz",
+      "name": "Ammonium-terminated thiazolothiazole-extended viologen",
+      "family": "viologen",
+      "mechanism": "pure_ET",
+      "pH": 7,
+      "quantity": "E2",
+      "E_calc_V": -0.8990982028565488,
+      "E_exp_V": -0.5,
+      "error_V": -0.39909820285654884,
+      "doi": "10.1002/anie.201710517",
+      "thermal_qc_pass": true,
+      "qualification": "two_electron"
+    },
+    {
+      "id": "pub_npr2pv",
+      "name": "Ammonium-terminated phenylene-bridged bispyridinium",
+      "family": "viologen",
+      "mechanism": "pure_ET",
+      "pH": 7,
+      "quantity": "two_electron_mean",
+      "E_calc_V": -1.1888778742006982,
+      "E_exp_V": -0.77,
+      "error_V": -0.4188778742006982,
+      "doi": "10.1021/acsami.1c09019",
+      "thermal_qc_pass": true,
+      "qualification": "two_electron"
+    },
+    {
+      "id": "pub_hotempo",
+      "name": "4-Hydroxy-TEMPO",
+      "family": "nitroxide",
+      "mechanism": "pure_ET",
+      "pH": 7,
+      "quantity": "one_electron",
+      "E_calc_V": 0.5963328689856278,
+      "E_exp_V": 0.8,
+      "error_V": -0.20366713101437228,
+      "doi": "10.1002/aenm.201501449",
+      "thermal_qc_pass": false,
+      "qualification": "one_electron_catholyte_control"
+    },
+    {
+      "id": "pub_nmetempo",
+      "name": "4-Trimethylammonium-TEMPO",
+      "family": "nitroxide",
+      "mechanism": "pure_ET",
+      "pH": 7,
+      "quantity": "one_electron",
+      "E_calc_V": 0.696724724161613,
+      "E_exp_V": 0.94,
+      "error_V": -0.24327527583838693,
+      "doi": "10.1021/acsami.1c09019",
+      "thermal_qc_pass": false,
+      "qualification": "one_electron_catholyte_control"
+    },
+    {
+      "id": "pub_menprv",
+      "name": "Methyl-(3-trimethylammoniopropyl)viologen",
+      "family": "viologen",
+      "mechanism": "pure_ET",
+      "pH": 7,
+      "quantity": "two_electron_mean",
+      "E_calc_V": -0.853776652245215,
+      "E_exp_V": -0.585,
+      "error_V": -0.2687766522452151,
+      "doi": "10.1016/j.chempr.2017.11.001",
+      "thermal_qc_pass": true,
+      "qualification": "two_electron"
+    },
+    {
+      "id": "pub_menprv",
+      "name": "Methyl-(3-trimethylammoniopropyl)viologen",
+      "family": "viologen",
+      "mechanism": "pure_ET",
+      "pH": 7,
+      "quantity": "E1",
+      "E_calc_V": -0.6084114073067033,
+      "E_exp_V": -0.39,
+      "error_V": -0.21841140730670328,
+      "doi": "10.1016/j.chempr.2017.11.001",
+      "thermal_qc_pass": true,
+      "qualification": "two_electron"
+    },
+    {
+      "id": "pub_menprv",
+      "name": "Methyl-(3-trimethylammoniopropyl)viologen",
+      "family": "viologen",
+      "mechanism": "pure_ET",
+      "pH": 7,
+      "quantity": "E2",
+      "E_calc_V": -1.0991418971837268,
+      "E_exp_V": -0.78,
+      "error_V": -0.31914189718372676,
+      "doi": "10.1016/j.chempr.2017.11.001",
+      "thermal_qc_pass": true,
+      "qualification": "two_electron"
+    },
+    {
+      "id": "pub_nprsprv",
+      "name": "Trimethylammoniopropyl-sulfopropyl viologen",
+      "family": "viologen",
+      "mechanism": "pure_ET",
+      "pH": 7,
+      "quantity": "two_electron_mean",
+      "E_calc_V": -0.8230632165771388,
+      "E_exp_V": -0.5549999999999999,
+      "error_V": -0.26806321657713883,
+      "doi": "10.1016/j.chempr.2017.11.001",
+      "thermal_qc_pass": true,
+      "qualification": "two_electron"
+    },
+    {
+      "id": "pub_nprsprv",
+      "name": "Trimethylammoniopropyl-sulfopropyl viologen",
+      "family": "viologen",
+      "mechanism": "pure_ET",
+      "pH": 7,
+      "quantity": "E1",
+      "E_calc_V": -0.7655022427582301,
+      "E_exp_V": -0.37,
+      "error_V": -0.3955022427582301,
+      "doi": "10.1016/j.chempr.2017.11.001",
+      "thermal_qc_pass": true,
+      "qualification": "two_electron"
+    },
+    {
+      "id": "pub_nprsprv",
+      "name": "Trimethylammoniopropyl-sulfopropyl viologen",
+      "family": "viologen",
+      "mechanism": "pure_ET",
+      "pH": 7,
+      "quantity": "E2",
+      "E_calc_V": -0.8806241903960474,
+      "E_exp_V": -0.74,
+      "error_V": -0.14062419039604745,
+      "doi": "10.1016/j.chempr.2017.11.001",
+      "thermal_qc_pass": true,
+      "qualification": "two_electron"
+    }
+  ],
+  "grafting": {
+    "acetonitrile": {
+      "graft_aq_lawsone": {
+        "reference": "graft_aq_lawsone",
+        "delta_G_kJ_mol": -33.37,
+        "relative_delta_G_kJ_mol": 0.0
+      },
+      "graft_aq_2_6_dhaq": {
+        "reference": "graft_aq_lawsone",
+        "delta_G_kJ_mol": -62.9,
+        "relative_delta_G_kJ_mol": -29.53
+      },
+      "graft_aq_2_haq": {
+        "reference": "graft_aq_lawsone",
+        "delta_G_kJ_mol": -64.09,
+        "relative_delta_G_kJ_mol": -30.73
+      },
+      "graft_aq_2_hpz": {
+        "reference": "graft_aq_lawsone",
+        "delta_G_kJ_mol": -54.7,
+        "relative_delta_G_kJ_mol": -21.33
+      },
+      "graft_aq_alloxazine": {
+        "reference": "graft_aq_lawsone",
+        "delta_G_kJ_mol": -84.16,
+        "relative_delta_G_kJ_mol": -50.79
+      },
+      "graft_aq_mv": {
+        "reference": "graft_aq_mv",
+        "delta_G_kJ_mol": -13.93,
+        "relative_delta_G_kJ_mol": 0.0
+      },
+      "graft_aq_ttz_viologen": {
+        "reference": "graft_aq_mv",
+        "delta_G_kJ_mol": -12.38,
+        "relative_delta_G_kJ_mol": 1.56
+      },
+      "graft_aq_ph_viologen": {
+        "reference": "graft_aq_mv",
+        "delta_G_kJ_mol": -22.07,
+        "relative_delta_G_kJ_mol": -8.14
+      }
+    },
+    "water": {
+      "graft_aq_lawsone": {
+        "reference": "graft_aq_lawsone",
+        "delta_G_kJ_mol": -27.63,
+        "relative_delta_G_kJ_mol": 0.0
+      },
+      "graft_aq_2_6_dhaq": {
+        "reference": "graft_aq_lawsone",
+        "delta_G_kJ_mol": -55.3,
+        "relative_delta_G_kJ_mol": -27.67
+      },
+      "graft_aq_2_haq": {
+        "reference": "graft_aq_lawsone",
+        "delta_G_kJ_mol": -53.96,
+        "relative_delta_G_kJ_mol": -26.33
+      },
+      "graft_aq_2_hpz": {
+        "reference": "graft_aq_lawsone",
+        "delta_G_kJ_mol": -46.12,
+        "relative_delta_G_kJ_mol": -18.49
+      },
+      "graft_aq_alloxazine": {
+        "reference": "graft_aq_lawsone",
+        "delta_G_kJ_mol": -77.84,
+        "relative_delta_G_kJ_mol": -50.21
+      },
+      "graft_aq_mv": {
+        "reference": "graft_aq_mv",
+        "delta_G_kJ_mol": -14.04,
+        "relative_delta_G_kJ_mol": 0.0
+      },
+      "graft_aq_ttz_viologen": {
+        "reference": "graft_aq_mv",
+        "delta_G_kJ_mol": -11.97,
+        "relative_delta_G_kJ_mol": 2.07
+      },
+      "graft_aq_ph_viologen": {
+        "reference": "graft_aq_mv",
+        "delta_G_kJ_mol": -21.98,
+        "relative_delta_G_kJ_mol": -7.94
+      }
+    }
+  },
+  "aqueous": {
+    "candidates": {
+      "graft_aq_lawsone": {
+        "target_pH": 7.0,
+        "mechanism": "PCET",
+        "status": "pilot",
+        "hydrogen_evolution_V": -0.41411544780768295,
+        "capacity_mAh_g": 184.64,
+        "pcet_pH_7_V": 0.009418848612743114
+      },
+      "graft_aq_2_6_dhaq": {
+        "target_pH": 14.0,
+        "mechanism": "PCET",
+        "status": "different_heavy_atom_connectivity_across_saved_redox_states"
+      },
+      "graft_aq_2_haq": {
+        "target_pH": 7.0,
+        "mechanism": "PCET",
+        "status": "pilot",
+        "hydrogen_evolution_V": -0.41411544780768295,
+        "capacity_mAh_g": 157.48,
+        "pcet_pH_7_V": -0.4044647395094463
+      },
+      "graft_aq_2_hpz": {
+        "target_pH": 14.0,
+        "mechanism": "PCET",
+        "status": "pilot",
+        "hydrogen_evolution_V": -0.8282308956153659,
+        "capacity_mAh_g": 171.6,
+        "pcet_pH_7_V": -0.1285291041096182,
+        "pcet_pH_14_V": -0.437888021508979
+      },
+      "graft_aq_alloxazine": {
+        "target_pH": 14.0,
+        "mechanism": "PCET",
+        "status": "pilot",
+        "hydrogen_evolution_V": -0.8282308956153659,
+        "capacity_mAh_g": 162.26,
+        "pcet_pH_7_V": -0.30912698033144337,
+        "pcet_pH_14_V": -0.5897348376562488
+      },
+      "graft_aq_mv": {
+        "target_pH": 7.0,
+        "mechanism": "pure_ET",
+        "status": "pilot",
+        "hydrogen_evolution_V": -0.41411544780768295,
+        "capacity_mAh_g": 185.87,
+        "E1_V": -0.634659093616647,
+        "E2_V": -1.1061584005085754,
+        "separation_V": 0.4714993068919284,
+        "E2_minus_HER_V": -0.6920429527008924,
+        "one_electron_capacity_mAh_g": 92.935,
+        "both_steps_within_water_window": false
+      },
+      "graft_aq_ttz_viologen": {
+        "target_pH": 7.0,
+        "mechanism": "pure_ET",
+        "status": "pilot",
+        "hydrogen_evolution_V": -0.41411544780768295,
+        "capacity_mAh_g": 125.07,
+        "E1_V": -0.6408870214957281,
+        "E2_V": -0.9703894795323142,
+        "separation_V": 0.3295024580365862,
+        "E2_minus_HER_V": -0.5562740317246313,
+        "one_electron_capacity_mAh_g": 62.535,
+        "both_steps_within_water_window": false
+      },
+      "graft_aq_ph_viologen": {
+        "target_pH": 7.0,
+        "mechanism": "pure_ET",
+        "status": "pilot",
+        "hydrogen_evolution_V": -0.41411544780768295,
+        "capacity_mAh_g": 147.06,
+        "E1_V": -1.1375002279176263,
+        "E2_V": -1.3492667805124077,
+        "separation_V": 0.2117665525947814,
+        "E2_minus_HER_V": -0.9351513327047247,
+        "one_electron_capacity_mAh_g": 73.53,
+        "both_steps_within_water_window": false
+      }
+    },
+    "pcet_front_within_water_window_by_pH": {
+      "7": [
+        "graft_aq_lawsone",
+        "graft_aq_2_haq",
+        "graft_aq_2_hpz",
+        "graft_aq_alloxazine"
+      ],
+      "14": [
+        "graft_aq_2_hpz",
+        "graft_aq_alloxazine"
+      ]
+    },
+    "water_window_V_by_pH": {
+      "7": [
+        -0.41411544780768295,
+        0.8148845521923171
+      ],
+      "14": [
+        -0.8282308956153659,
+        0.4007691043846342
+      ]
+    }
+  },
+  "counterion": {
+    "bq_mecn": {
+      "solvent": "acetonitrile",
+      "counterion": "Me4N+ (TBA+ proxy)",
+      "concentration_M": 0.1,
+      "association_delta_G_kJ_mol": {
+        "s0": {},
+        "s1": {
+          "1": 20.06095353015806
+        },
+        "s2": {
+          "1": -3.0513923660754028,
+          "2": 21.951990696767382
+        }
+      },
+      "E1_shift_mV": 0.0007857306627556682,
+      "E2_shift_mV": 7.565364288893761,
+      "disproportionation_shift_kJ_mol": -0.7298708745637882
+    },
+    "dmeoept_mecn": {
+      "solvent": "acetonitrile",
+      "counterion": "PF6-",
+      "concentration_M": 0.1,
+      "association_delta_G_kJ_mol": {
+        "s0": {},
+        "s1": {
+          "1": 15.488209666488498
+        },
+        "s2": {
+          "1": 2.0375026614177925,
+          "2": 10.44580283232319
+        }
+      },
+      "E1_shift_mV": -0.004969915607944131,
+      "E2_shift_mV": -1.1039630844607018,
+      "disproportionation_shift_kJ_mol": -0.10603672089800725
+    },
+    "bmepz_mecn": {
+      "solvent": "acetonitrile",
+      "counterion": "PF6-",
+      "concentration_M": 0.1,
+      "association_delta_G_kJ_mol": {
+        "s0": {},
+        "s1": {
+          "1": 14.894711200828333
+        },
+        "s2": {
+          "1": 1.5298254860990577,
+          "2": 14.476226646539851
+        }
+      },
+      "E1_shift_mV": -0.0063141342252492905,
+      "E2_shift_mV": -1.344396066997433,
+      "disproportionation_shift_kJ_mol": -0.12910527969172475
+    },
+    "mv_water": {
+      "solvent": "water",
+      "counterion": "Cl-",
+      "concentration_M": 1.0,
+      "association_delta_G_kJ_mol": {
+        "s0": {
+          "1": 33.71052136702158,
+          "2": 61.271384454260335
+        },
+        "s1": {
+          "1": 13.331847988267437
+        },
+        "s2": {}
+      },
+      "E1_shift_mV": 0.11831810661533382,
+      "E2_shift_mV": -0.11835002078441903,
+      "disproportionation_shift_kJ_mol": 0.022835002875167
+    }
+  }
+}

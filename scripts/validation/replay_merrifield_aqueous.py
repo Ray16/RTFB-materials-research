@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """Replay the aqueous ranking, grafting cycles and ion-pair pilot from saved receipts."""
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 from rdkit import Chem
 from rdkit.Chem import rdFMCS
 
+from scripts.validation.evaluate_published_aqueous import DEFAULT_CAMPAIGN
 from redox.core.common import EV_KJ
+from redox.core.io import atomic_write_json
 from redox.properties.aqueous_pcet import (
     pcet_potential_vs_she,
     pure_et_potential_vs_she,
@@ -16,7 +23,6 @@ from redox.properties.aqueous_pcet import (
 )
 from redox.workflows.ionic_stationary_cycles import validate_cycle_balance
 
-DEFAULT_CAMPAIGN = Path(__file__).resolve().parents[2] / "results/next_steps_2026-12-01"
 RT_KJ_MOL = 0.00831446261815324 * 298.15
 
 
@@ -125,7 +131,11 @@ def aqueous_screen(data):
         her, oer = water_stability_bounds_vs_she(pH)
         eligible = {key: row for key, row in rows.items() if field in row and her <= row[field] <= oer}
         fronts[pH] = pareto(eligible, field)
-    return {"candidates": rows, "pcet_front_within_water_window_by_pH": fronts}
+    return {
+        "candidates": rows,
+        "pcet_front_within_water_window_by_pH": fronts,
+        "water_window_V_by_pH": {pH: water_stability_bounds_vs_she(pH) for pH in fronts},
+    }
 
 
 def counterion_pilot(data, calculations):
@@ -155,6 +165,9 @@ def counterion_pilot(data, calculations):
             for first, second in (("s0", "s1"), ("s1", "s2"))
         ]
         rows[key] = {
+            "solvent": solvent,
+            "counterion": system["summary"]["counterion"],
+            "concentration_M": activity,
             "association_delta_G_kJ_mol": association,
             "E1_shift_mV": shifts[0] * 1000,
             "E2_shift_mV": shifts[1] * 1000,
@@ -163,19 +176,57 @@ def counterion_pilot(data, calculations):
     return rows
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--campaign", type=Path, default=DEFAULT_CAMPAIGN)
-    args = parser.parse_args()
-    grafting = json.loads((args.campaign / "grafting/aqueous_grafting_dg.json").read_text())
-    aqueous = json.loads((args.campaign / "aqueous/aqueous_benchmark_and_candidates.json").read_text())
-    counterion_dir = args.campaign / "counterion"
+def replay(campaign):
+    grafting = json.loads((campaign / "grafting/aqueous_grafting_dg.json").read_text())
+    aqueous = json.loads((campaign / "aqueous/aqueous_benchmark_and_candidates.json").read_text())
+    counterion_dir = campaign / "counterion"
     counterions = json.loads((counterion_dir / "counterion_validation.json").read_text())
-    print(json.dumps({
+    return {
         "grafting": grafting_cycles(grafting),
         "aqueous": aqueous_screen(aqueous),
         "counterion": counterion_pilot(counterions, counterion_dir / "calcs"),
-    }, indent=2))
+    }
+
+
+def figure_data(campaign, analysis):
+    """Export derived results and source hashes without copying calculation caches."""
+    paths = (
+        "aqueous/aqueous_benchmark_and_candidates.json",
+        "grafting/aqueous_grafting_dg.json",
+        "counterion/counterion_validation.json",
+        "counterion/calcs/ci_cl_water/result.json",
+        "counterion/calcs/ci_me4n_mecn/result.json",
+        "counterion/calcs/ci_pf6_mecn/result.json",
+        "aqueous/published_evaluation.json",
+    )
+    published = json.loads((campaign / paths[-1]).read_text())
+    config = ROOT / "config/published_water.json"
+    if (
+        published["missing"]
+        or published["completed_systems"] != published["target_systems"]
+        or published["config_sha256"] != hashlib.sha256(config.read_bytes()).hexdigest()
+    ):
+        raise ValueError("Rebuild the complete published benchmark with the current config before exporting")
+    return {
+        "schema_version": 1,
+        "source_sha256": {path: hashlib.sha256((campaign / path).read_bytes()).hexdigest() for path in paths},
+        "published_comparisons": published["comparisons"],
+        **analysis,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--campaign", type=Path, default=DEFAULT_CAMPAIGN)
+    parser.add_argument("--figure-data", action="store_true", help="Include published comparisons and source hashes")
+    parser.add_argument("--output", type=Path, help="Write JSON atomically instead of printing it")
+    args = parser.parse_args()
+    analysis = replay(args.campaign)
+    output = figure_data(args.campaign, analysis) if args.figure_data else analysis
+    if args.output is None:
+        print(json.dumps(output, indent=2, allow_nan=False))
+    else:
+        atomic_write_json(args.output, output)
 
 
 if __name__ == "__main__":

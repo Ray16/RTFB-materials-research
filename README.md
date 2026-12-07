@@ -128,6 +128,9 @@ core subset (`structures.candidates`, `backends.uma_current`, `backends.dft`,
 orchestrated by `workflows.motifs`). Additional modules under `workflows/` and
 `quality/` support extended oligomer, counterion, and recovery campaigns documented
 in `docs/ARCHITECTURE.md`, `docs/WORKFLOWS.md` and `docs/RUNNING_CAMPAIGNS.md`.
+The [aqueous Merrifield validation](docs/MERRIFIELD_AQUEOUS_VALIDATION.md)
+includes published aqueous benchmarks, grafting and counterion results, and
+figures that can be rebuilt from committed data.
 
 ## Raw records
 

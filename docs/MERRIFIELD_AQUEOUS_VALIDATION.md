@@ -2,6 +2,17 @@
 
 The fixed water protocol reproduces the **order of the two-electron mean potentials** for all five published soluble viologen derivatives in the panel. The absolute predictions are **0.31 V too negative on average**, and the model misses some individual wave separations by 0.17–0.25 V. In the grafted series, **N-benzylated alloxazine and O-benzylated 2-hydroxyphenazine** form the provisional alkaline trade-off. **Thiazolothiazole-extended viologen** has the least negative second step among the three grafted viologens. The chloride contact-pair pilot shifts either methyl viologen step by only 0.12 mV at the modeled conditions. Eight grafting reactions reproduce as exergonic in both solvents, with lawsone and 1-methyl-4,4′-bipyridinium as the two route references.
 
+## Figures
+
+| Figure | What it shows |
+| --- | --- |
+| [Published aqueous parity](figures/merrifield_aqueous/published_aqueous_parity.png) | Overall PCET, first and second reductions, and the collective phenylene wave. The shaded band shows ±0.20 V from parity. |
+| [Published viologen means](figures/merrifield_aqueous/published_viologen_means.png) | The five soluble viologen means retain their order despite the absolute offset. |
+| [Grafted PCET at pH 7](figures/merrifield_aqueous/grafted_pcet_ph7.png) · [pH 14](figures/merrifield_aqueous/grafted_pcet_ph14.png) | Potential–capacity trade-offs at each pH. The dashed vertical line marks ideal hydrogen evolution. The unqualified 2,6-dihydroxyanthraquinone redox pair is omitted. |
+| [Grafted viologen steps](figures/merrifield_aqueous/grafted_viologen_steps.png) | E1 and E2 for the three grafts with the ideal pH 7 hydrogen-evolution line. |
+| [Explicit counterion sensitivity](figures/merrifield_aqueous/counterion_potential_shifts.png) | Signed E1 and E2 shifts in the four single-geometry contact-pair pilots. |
+| [Relative grafting free energies](figures/merrifield_aqueous/grafting_free_energies.png) | Water and acetonitrile ΔΔG values within each reaction class. The horizontal separator separates the lawsone and bipyridinium reference groups. |
+
 ## Aqueous literature and the benchmark
 
 Useful screening precedents span three different observables. Er et al. screened 1,710 quinone/hydroquinone pairs for their overall two-electron, two-proton potential. RedDB uses the same type of net couple for quinones and aza-aromatics. A recent computational/experimental negolyte screen calibrated a single one-electron reduction with aqueous continuum solvation. For both sequential one-electron steps, DeBruler et al. used electronic-structure analysis to design extended bipyridiniums and subsequently cycled them in neutral flow cells. Achazi et al. benchmarked both steps for benzazolyl-pyridinyl motifs with a conformer/DFT workflow in **acetonitrile**. [Er et al.](https://doi.org/10.1039/C4SC03030C) · [RedDB](https://doi.org/10.1038/s41597-022-01832-2) · [Aqueous single-reduction screen](https://doi.org/10.1021/acselectrochem.6c00233) · [DeBruler et al.](https://doi.org/10.1021/jacsau.2c00184) · [Achazi et al.](https://doi.org/10.1002/jcc.27299)
@@ -79,13 +90,12 @@ Alloxazine gives the most favorable modeled benzylation in the base-assisted cla
 
 ## Reproduction
 
-The focused literature search used scaffold and electrolyte queries against publisher records and their supporting information, with DOI and full-text cross-checks for the comparable measurement conditions. The two-electron values above distinguish coupled PCET, two reversible voltammetric steps, and actually accessed flow-cell capacity.
+The focused literature search used scaffold and electrolyte queries against publisher records and their supporting information, with DOI and full-text cross-checks for the comparable measurement conditions.
 
-Use the local `results/next_steps_2026-12-01` campaign. The pilot source files are `aqueous/aqueous_benchmark_and_candidates.json`, `grafting/aqueous_grafting_dg.json`, and `counterion/counterion_validation.json` with its isolated-ion receipts under `counterion/calcs`. The exact soluble benchmark writes `aqueous/published_evaluation.csv` and `aqueous/published_reference_diagnostics.csv`. The original mixed-pH Pareto flag and the original N-methyl thiazolothiazole literature comparison are superseded by the checks above.
+Regenerate the figures from the [curated tables](../data/curated/merrifield_aqueous/figure_data.json) with Matplotlib. The figure script reads only those tables.
 
 ```bash
-python scripts/next_steps/run_published_aqueous.py --diagnose
-PYTHONPATH=src python scripts/next_steps/replay_merrifield_aqueous.py
+python scripts/plotting/validation/plot_merrifield_aqueous.py
 ```
 
-Both commands use cached records. The grafting replay checks atom and charge balance and the pilot convergence/thermal flags. The redox replay requires matching heavy-atom connectivity and uses the project’s existing PCET and aqueous potential functions. The ion replay recomputes the concentration-weighted shifts from the archived species free energies. The protocol uses DFT/SMD electronic energies and xTB/ALPB thermal corrections at the saved geometries. The checks here qualify the cached arithmetic and structure assignments at that level.
+To recompute the curated tables from the local calculation receipts, use the [aqueous validation commands](../scripts/README.md#aqueous-merrifield-validation). The grafting replay checks atom and charge balance and the pilot convergence and thermal flags. The redox replay requires matching heavy-atom connectivity. The ion replay recomputes the concentration-weighted shifts from the archived free energies. The protocol uses DFT/SMD electronic energies and xTB/ALPB thermal corrections at the saved geometries.

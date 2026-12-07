@@ -51,52 +51,44 @@ contains its `calcs/` and `library/`, and put `xtb` on `PATH` (or set `XTB_BIN`)
 | Readiness records (`readiness_*.csv`) | `python -m redox.quality.readiness` |
 | Worked-example replays | `validation/check_refactor_oracles.py` |
 
-## Published aqueous systems
+## Aqueous Merrifield validation
 
-`next_steps/run_published_aqueous.py` evaluates literature potentials using the
-existing electronic-structure protocol with named water SMD/ALPB solvent settings.
-Inputs are `config/published_water.json`, `config/benchmark_water.py`, and
-`data/raw/validation/aqueous_multielectron/aqueous_multielectron.csv`.
-It retains separate first-step, second-step, overall PCET and unresolved
-two-electron comparisons, and applies no fitted potential offset.
+The [validation report](../docs/MERRIFIELD_AQUEOUS_VALIDATION.md) covers published
+aqueous potentials, grafted motifs, explicit counterion effects, and grafting
+free energies. Render the seven figures from the committed result tables with
+Matplotlib (see `requirements-manuscript.txt`).
 
 ```bash
-# CPU-only analysis of available records; also makes the parity plot.
-OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \
-python scripts/next_steps/run_published_aqueous.py --plot
-
-# Reference-independent differences, electronic/thermal decomposition and
-# explicit 4.28/4.44 V convention sensitivity. Baseline predictions are retained.
-OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \
-python scripts/next_steps/run_published_aqueous.py --diagnose
-
-# Explicit computation: run only through gpu_reserve with suitable CPU affinity.
-# --only selects a disjoint added batch; --worker/--workers partition molecules.
-gpu_reserve run GPU_INDEX --label published-aqueous -- \
-  taskset -c CPU_SET env OMP_NUM_THREADS=2 OMP_THREAD_LIMIT=2 \
-  MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMEXPR_NUM_THREADS=2 XTB_THREADS=2 \
-  python scripts/next_steps/run_published_aqueous.py --compute
+python scripts/plotting/validation/plot_merrifield_aqueous.py
 ```
 
-Records and reports use the existing
-`results/next_steps_2026-12-01/aqueous/` campaign; figures use its sibling
-`figures/`. The report states completed/missing counts. Do not launch overlapping
-worker selections while an earlier worker is active. Successful cached states
-are reused; failed convergence or mode checks are reported as errors.
-The legacy methyl-substituted thiazolothiazole dication is excluded from the
-exact published ammonium-terminated tetracation comparison. Historical PCET pKa
-assumptions remain explicit, and methyl viologen's second reduction is excluded
-from reversible two-electron validation statistics.
+The validation commands default to `results/aqueous_merrifield_2026-12-01/`.
+Pass `--campaign PATH` to use a different local copy of the calculation records.
+The benchmark reads `config/published_water.json` and the historical aqueous
+potential table. It retains first and second steps where reported, overall PCET
+couples, and unresolved two-electron waves. The diagnostic reports
+reference-independent differences and the 4.28/4.44 V convention sensitivity.
+The comparison uses a fixed protocol and zero fitted offset.
 
-The optional diagnostic writes `published_reference_diagnostics.json` and `.csv`
-in the same aqueous campaign. Pairwise comparisons share molecules; their pair
-count is not an independent sample size. Methyl viologen uses its first step as
-the reference for differences. These diagnostics do not fit a correction or
-replace the absolute SHE predictions. Step-gap errors are reported separately
-because a constant electrode-reference shift cannot change them.
+```bash
+python scripts/validation/evaluate_published_aqueous.py --diagnose
+python scripts/validation/replay_merrifield_aqueous.py --figure-data \
+  --output data/curated/merrifield_aqueous/figure_data.json
+```
 
-The [Merrifield aqueous validation](../docs/MERRIFIELD_AQUEOUS_VALIDATION.md)
-also documents the grafted-monomer comparison, matched grafting references,
-and explicit counterion pilot. Run
-`PYTHONPATH=src python scripts/next_steps/replay_merrifield_aqueous.py` to replay
-those three analyses from the local campaign.
+The first command writes `published_evaluation.{json,csv}` and
+`published_reference_diagnostics.{json,csv}` under the campaign's `aqueous/`
+directory. `--plot` also writes the published parity plot under the campaign's
+`figures/` directory. The second command replays the grafted ranking, grafting
+cycles, and counterion sensitivity. The campaign inputs to the replay are
+`aqueous/aqueous_benchmark_and_candidates.json`, `grafting/aqueous_grafting_dg.json`,
+and `counterion/counterion_validation.json` with the isolated-ion receipts under
+`counterion/calcs/`. The figure export records SHA-256 hashes for its sources.
+
+To calculate missing published aqueous molecular states, run
+`validation/evaluate_published_aqueous.py --compute` through `gpu_reserve`.
+Set the BLAS and xTB thread caps for the worker. `--only` selects a disjoint
+molecule list, and `--worker` and `--workers` partition by whole molecule.
+Use `XTB_BIN` if xTB is outside `PATH`. Keep worker selections disjoint when
+sharing a calculation cache. Existing converged geometries are reused, and
+the analysis flags imaginary modes separately from the potential comparison.

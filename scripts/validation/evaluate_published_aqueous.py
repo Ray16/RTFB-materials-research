@@ -18,17 +18,17 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(Path(__file__).parent)]
+sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from config.benchmark_water import BENCHMARK_WATER
+from redox.core.io import atomic_text_writer, atomic_write_json
 from redox.properties.aqueous_pcet import pcet_potential_vs_she, pure_et_potential_vs_she
 
-OUT = ROOT / "results/next_steps_2026-12-01/aqueous"
-CALCS = OUT / "calcs"
+DEFAULT_CAMPAIGN = ROOT / "results/aqueous_merrifield_2026-12-01"
 CONFIG = ROOT / "config/published_water.json"
 
 
-def read_record(key, charge=None, mult=None, require_minimum=True):
-    p = CALCS / key / "result.json"
+def read_record(calcs, key, charge=None, mult=None, *, require_minimum=True, seed_smiles=None):
+    p = calcs / key / "result.json"
     if not p.exists():
         return None
     r = json.loads(p.read_text())
@@ -36,16 +36,20 @@ def read_record(key, charge=None, mult=None, require_minimum=True):
         raise ValueError(f"Unqualified record: {p}")
     if charge is not None and (r["charge"], r["mult"], r["solvent"]) != (charge, mult, "water"):
         raise ValueError(f"Cache identity mismatch: {p}")
+    if seed_smiles is not None and r.get("smiles") != seed_smiles:
+        raise ValueError(f"Cache seed identity mismatch: {p}")
     if (require_minimum and r.get("n_imag") != 0) or any(r.get(k) is False for k in ("opt_converged", "scf_converged", "converged")):
         raise ValueError(f"Convergence/mode check failed: {p}")
+    if not isinstance(r.get("G_eV"), (int, float)) or not math.isfinite(r["G_eV"]):
+        raise ValueError(f"Missing or nonfinite free energy: {p}")
     return r
 
 
-def finish_optimized(key, smiles, charge, mult):
+def finish_optimized(calcs, key, smiles, charge, mult):
     """Finish a failed SP from a geometry with explicit convergence evidence."""
-    from _dft_helper import dft_smd, _thermal_correction, atomic_write_json
+    from redox.backends.dft import dft_smd, _thermal_correction
     from ase.io import read
-    slot = CALCS / key
+    slot = calcs / key
     proof = slot / "optimization_evidence.json"
     if not proof.exists():
         return False
@@ -74,8 +78,8 @@ def finish_optimized(key, smiles, charge, mult):
     return True
 
 
-def compute(worker, workers, only=None):
-    from _dft_helper import compute_species
+def compute(calcs, worker, workers, only=None):
+    from redox.workflows.aqueous_species import compute_species
     systems = json.loads(CONFIG.read_text())["systems"]
     if only:
         selected = set(only.split(","))
@@ -87,23 +91,24 @@ def compute(worker, workers, only=None):
             continue
         for i, (charge, mult) in enumerate(zip(system["charges"], system["multiplicities"])):
             key = f"{system['id']}_state{i}"
-            if read_record(key, charge, mult) is None:
+            smiles = system["seed_smiles"]
+            if read_record(calcs, key, charge, mult, seed_smiles=smiles, require_minimum=False) is None:
                 print(f"START {key} water q={charge} mult={mult}", flush=True)
-                if not finish_optimized(key, system["seed_smiles"], charge, mult):
-                    compute_species(CALCS, key, system["seed_smiles"], charge, mult, solvent="water")
-                read_record(key, charge, mult)
+                if not finish_optimized(calcs, key, smiles, charge, mult):
+                    compute_species(calcs, key, smiles, charge, mult)
+                read_record(calcs, key, charge, mult, seed_smiles=smiles, require_minimum=False)
 
 
-def analyze():
+def analyze(calcs):
     rows, details, missing = [], {}, []
-    h2 = read_record("h2_gas")
+    h2 = read_record(calcs, "h2_gas")
     # Historical N-methyl TTz is a structural analogue, not the published
     # ammonium-terminated tetracation. Keep its old record but exclude the pairing.
     for item in BENCHMARK_WATER:
         if item["id"] == "aq_ttz_viologen":
             continue
         states = ["ox", "red"] if item["mechanism"] == "PCET" else ["ox", "mid", "red"]
-        records = [read_record(f"bm_{item['id']}_{s}", item[f"{s}_charge"], item[f"{s}_mult"], require_minimum=False) for s in states]
+        records = [read_record(calcs, f"bm_{item['id']}_{s}", item[f"{s}_charge"], item[f"{s}_mult"], require_minimum=False) for s in states]
         if any(r is None for r in records) or (item["mechanism"] == "PCET" and h2 is None):
             missing.append(item["id"])
             continue
@@ -126,7 +131,7 @@ def analyze():
                               "first-step control; E2 is not a reversible-cycling validation target" if item["id"] == "aq_mv" else "reference potential comparison"))
         details[item["id"]] = dict(records=records, pKa_red_assumed=item["pKa_red"], source="historical aqueous cache")
     for item in json.loads(CONFIG.read_text())["systems"]:
-        records = [read_record(f"{item['id']}_state{i}", q, m, require_minimum=False) for i, (q, m) in enumerate(zip(item["charges"], item["multiplicities"]))]
+        records = [read_record(calcs, f"{item['id']}_state{i}", q, m, require_minimum=False, seed_smiles=item["seed_smiles"]) for i, (q, m) in enumerate(zip(item["charges"], item["multiplicities"]))]
         if any(r is None for r in records):
             missing.append(item["id"])
             continue
@@ -190,56 +195,7 @@ def analyze():
     return report
 
 
-def plot_report(report):
-    sys.path.insert(0, str(ROOT / "scripts/plotting"))
-    from plot_style import apply_style, DPI
-    import matplotlib.pyplot as plt
-    apply_style()
-    fig, ax = plt.subplots(figsize=(9.4, 8.4))
-    groups = {
-        "Overall PCET": ("#0072B2", "o", []),
-        "Resolved electron-transfer steps": ("#CC79A7", "s", []),
-        "Overlapping two-electron waves": ("#009E73", "D", []),
-        "One-electron catholyte controls": ("#D55E00", "^", []),
-    }
-    for r in report["comparisons"]:
-        if not r["thermal_qc_pass"]:
-            continue
-        q = r["quantity"]
-        if r["id"] == "aq_mv" and q != "E1":
-            continue
-        if q == "two_electron_mean" and report["systems"][r["id"]]["published"]["E_steps_exp_V_vs_SHE"]:
-            continue
-        group = ("Overall PCET" if q == "overall_PCET" else
-                 "Resolved electron-transfer steps" if q in ("E1", "E2") else
-                 "One-electron catholyte controls" if q == "one_electron" else
-                 "Overlapping two-electron waves")
-        groups[group][2].append(r)
-    plotted = [r for _, _, rows in groups.values() for r in rows]
-    if not plotted:
-        plt.close(fig)
-        return
-    lo = min(min(r["E_exp_V"], r["E_calc_V"]) for r in plotted)-.12
-    hi = max(max(r["E_exp_V"], r["E_calc_V"]) for r in plotted)+.12
-    ax.fill_between([lo,hi], [lo-.2,hi-.2], [lo+.2,hi+.2], color="#eeeeee", label="±0.20 V visual guide")
-    ax.plot([lo,hi],[lo,hi],color="#444444",lw=1.5)
-    for label, (color, marker, rows) in groups.items():
-        if rows:
-            ax.scatter([r["E_exp_V"] for r in rows], [r["E_calc_V"] for r in rows],
-                       c=color, marker=marker, s=95, edgecolors="#333333", linewidths=.6, label=label)
-    qualified = report['completed_systems']-len(report['thermal_qc_failed_systems'])
-    ax.set(xlabel="Experimental potential (V vs SHE)", ylabel="Computed potential (V vs SHE)",
-           xlim=(lo,hi), ylim=(lo,hi), title=f"Water: {qualified} QC-passing systems; no fitted offset")
-    ax.set_aspect("equal")
-    ax.legend(loc="upper left", bbox_to_anchor=(0,-.17), frameon=False, fontsize=18)
-    fig.subplots_adjust(bottom=.34, top=.9, left=.16, right=.97)
-    figdir = OUT.parent / "figures"
-    figdir.mkdir(exist_ok=True)
-    fig.savefig(figdir / "published_aqueous_parity.png", dpi=DPI)
-    plt.close(fig)
-
-
-def reference_diagnostics(report):
+def reference_diagnostics(report, *, calcs=None):
     """Decompose existing results; never fit or replace absolute predictions.
 
     Differences between two calculated potentials cancel a common SHE constant.
@@ -309,7 +265,7 @@ def reference_diagnostics(report):
         calculated_order=[r["id"] for r in sorted(means,key=lambda r:r["E_baseline_V"])])
     return dict(status="complete", baseline_unchanged=True, fitted_parameters=0,
         reference_id="aq_mv", reference_quantity="E1", summary=summary,
-        rows=rows, pairs=pairs, step_gaps=steps, geometry_observations=viologen_geometry_diagnostics(report),
+        rows=rows, pairs=pairs, step_gaps=steps, geometry_observations=viologen_geometry_diagnostics(report, calcs) if calcs is not None else [],
         interpretation=[
             "Relative differences cancel a common absolute-reference constant; they do not validate absolute potentials",
             "Pairs share five molecules and are not ten independent validation systems",
@@ -320,7 +276,7 @@ def reference_diagnostics(report):
         reference_context_source="https://pubs.rsc.org/en/content/articlehtml/2021/cp/d1cp00499a")
 
 
-def viologen_geometry_diagnostics(report):
+def viologen_geometry_diagnostics(report, calcs):
     """Read the conventional viologen geometries without assuming SMILES atom order."""
     selected = [s for s in json.loads(CONFIG.read_text())["systems"]
                 if s["id"] in ("pub_npr2v", "pub_menprv", "pub_nprsprv")
@@ -340,7 +296,7 @@ def viologen_geometry_diagnostics(report):
         ammonium = [a.GetIdx() for a in molecule.GetAtoms() if a.GetAtomicNum()==7
                     and not a.GetIsAromatic() and a.GetFormalCharge()==1]
         for index, charge in enumerate(system["charges"]):
-            path = CALCS / f"{system['id']}_state{index}" / "opt.xyz"
+            path = calcs / f"{system['id']}_state{index}" / "opt.xyz"
             if not path.exists():
                 continue
             topology = hydrogen_topology_status(system["seed_smiles"], path)
@@ -363,6 +319,7 @@ def viologen_geometry_diagnostics(report):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--campaign", type=Path, default=DEFAULT_CAMPAIGN)
     p.add_argument("--compute", action="store_true")
     p.add_argument("--worker", type=int, default=0)
     p.add_argument("--workers", type=int, default=1)
@@ -372,24 +329,32 @@ def main():
     args=p.parse_args()
     if not 0 <= args.worker < args.workers:
         p.error("Require 0 <= worker < workers")
-    OUT.mkdir(parents=True, exist_ok=True)
+    out = args.campaign / "aqueous"
+    calcs = out / "calcs"
     if args.compute:
-        compute(args.worker, args.workers, args.only)
+        scratch = out / ".scratch"
+        scratch.mkdir(parents=True, exist_ok=True)
+        os.environ.setdefault("TMPDIR", str(scratch.resolve()))
+        for variable in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "XTB_THREADS"):
+            os.environ.setdefault(variable, "2")
+        compute(calcs, args.worker, args.workers, args.only)
         # Avoid concurrent workers writing aggregate files. Run analysis after them.
         return
-    report=analyze()
-    (OUT / "published_evaluation.json").write_text(json.dumps(report, indent=2)+"\n")
-    with (OUT / "published_evaluation.csv").open("w",newline="") as f:
+    report=analyze(calcs)
+    atomic_write_json(out / "published_evaluation.json", report)
+    with atomic_text_writer(out / "published_evaluation.csv", newline="") as f:
         fields = list(report["comparisons"][0]) if report["comparisons"] else ["id", "name", "family", "mechanism", "pH", "quantity", "E_calc_V", "E_exp_V", "error_V", "doi", "thermal_qc_pass", "qualification"]
         w=csv.DictWriter(f,fieldnames=fields)
         w.writeheader(); w.writerows(report["comparisons"])
     if args.plot:
-        plot_report(report)
+        sys.path.insert(0, str(ROOT / "scripts/plotting/validation"))
+        from plot_merrifield_aqueous import plot_published_parity
+        plot_published_parity(report["comparisons"], args.campaign / "figures")
     if args.diagnose:
-        diagnostic = reference_diagnostics(report)
-        (OUT / "published_reference_diagnostics.json").write_text(json.dumps(diagnostic,indent=2)+"\n")
+        diagnostic = reference_diagnostics(report, calcs=calcs)
+        atomic_write_json(out / "published_reference_diagnostics.json", diagnostic)
         if diagnostic["status"] == "complete":
-            with (OUT / "published_reference_diagnostics.csv").open("w",newline="") as f:
+            with atomic_text_writer(out / "published_reference_diagnostics.csv", newline="") as f:
                 w=csv.DictWriter(f,fieldnames=list(diagnostic["rows"][0]))
                 w.writeheader(); w.writerows(diagnostic["rows"])
             print(json.dumps(diagnostic["summary"],indent=2))
