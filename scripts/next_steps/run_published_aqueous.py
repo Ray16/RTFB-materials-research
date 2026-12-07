@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -238,6 +239,128 @@ def plot_report(report):
     plt.close(fig)
 
 
+def reference_diagnostics(report):
+    """Decompose existing results; never fit or replace absolute predictions.
+
+    Differences between two calculated potentials cancel a common SHE constant.
+    Methyl-viologen-relative differences use its first reduction only. Pairwise
+    comparisons between the five two-electron viologens are not independent
+    observations and are labeled accordingly.
+    """
+    from redox.properties.aqueous_pcet import SHE_ABS_TRUHLAR_V, SHE_ABS_IUPAC_V
+    comparisons = report["comparisons"]
+    reference = next((r for r in comparisons if r["id"] == "aq_mv" and r["quantity"] == "E1"
+                      and r["thermal_qc_pass"]), None)
+    if reference is None:
+        return dict(status="missing qualified methyl viologen first-step reference")
+    rows = []
+    for row in comparisons:
+        if row["mechanism"] != "pure_ET":
+            continue
+        records = report["systems"][row["id"]]["records"]
+        if row["quantity"] in ("E1", "one_electron"):
+            ox, red, n_e = records[0], records[1], 1
+        elif row["quantity"] == "E2":
+            ox, red, n_e = records[1], records[2], 1
+        else:
+            ox, red, n_e = records[0], records[-1], len(records)-1
+        electronic = -(red["e_elec_eV"]-ox["e_elec_eV"])/n_e-SHE_ABS_TRUHLAR_V
+        thermal = -(red["g_thermal_eV"]-ox["g_thermal_eV"])/n_e
+        if not math.isclose(electronic+thermal, row["E_calc_V"], abs_tol=1e-8):
+            raise ValueError("Electronic and thermal decomposition differs from baseline")
+        alternate = row["E_calc_V"]-(SHE_ABS_IUPAC_V-SHE_ABS_TRUHLAR_V)
+        rows.append(dict(id=row["id"], name=row["name"], quantity=row["quantity"],
+            thermal_qc_pass=row["thermal_qc_pass"], E_baseline_V=row["E_calc_V"],
+            E_exp_V=row["E_exp_V"], baseline_error_V=row["error_V"],
+            electronic_only_potential_V=electronic, thermal_contribution_V=thermal,
+            E_using_4_44_V=alternate, error_using_4_44_V=alternate-row["E_exp_V"],
+            delta_E_calc_vs_MV_first_V=row["E_calc_V"]-reference["E_calc_V"],
+            delta_E_exp_vs_MV_first_V=row["E_exp_V"]-reference["E_exp_V"],
+            relative_error_vs_MV_first_V=row["error_V"]-reference["error_V"]))
+    means = [r for r in rows if r["quantity"] == "two_electron_mean"
+             and r["id"].startswith("pub_") and r["thermal_qc_pass"]]
+    pairs = []
+    for a,b in itertools.combinations(means, 2):
+        calculated = a["E_baseline_V"]-b["E_baseline_V"]
+        experimental = a["E_exp_V"]-b["E_exp_V"]
+        pairs.append(dict(id_a=a["id"], id_b=b["id"], delta_E_calc_V=calculated,
+            delta_E_exp_V=experimental, error_V=calculated-experimental,
+            order_agrees=(calculated*experimental > 0) if experimental != 0 else None))
+    steps = []
+    for cid in sorted({r["id"] for r in comparisons}):
+        r1 = next((r for r in comparisons if r["id"]==cid and r["quantity"]=="E1"), None)
+        r2 = next((r for r in comparisons if r["id"]==cid and r["quantity"]=="E2"), None)
+        if cid == "aq_mv" or r1 is None or r2 is None or not (r1["thermal_qc_pass"] and r2["thermal_qc_pass"]):
+            continue
+        calc_gap = r1["E_calc_V"]-r2["E_calc_V"]
+        exp_gap = r1["E_exp_V"]-r2["E_exp_V"]
+        steps.append(dict(id=cid, name=r1["name"], signed_step_gap_calc_V=calc_gap,
+            signed_step_gap_exp_V=exp_gap, error_V=calc_gap-exp_gap))
+    def mae(values):
+        return sum(abs(v) for v in values)/len(values) if values else None
+    summary = dict(n_two_electron_molecules=len(means),
+        baseline_absolute_MAE_V=mae([r["baseline_error_V"] for r in means]),
+        alternative_4_44_absolute_MAE_V=mae([r["error_using_4_44_V"] for r in means]),
+        methyl_viologen_relative_MAE_V=mae([r["relative_error_vs_MV_first_V"] for r in means]),
+        pairwise_MAE_V=mae([r["error_V"] for r in pairs]),
+        n_pairs=len(pairs), n_ordered_pairs_agree=sum(r["order_agrees"] is True for r in pairs),
+        step_gap_MAE_V=mae([r["error_V"] for r in steps]),
+        experimental_order=[r["id"] for r in sorted(means,key=lambda r:r["E_exp_V"])],
+        calculated_order=[r["id"] for r in sorted(means,key=lambda r:r["E_baseline_V"])])
+    return dict(status="complete", baseline_unchanged=True, fitted_parameters=0,
+        reference_id="aq_mv", reference_quantity="E1", summary=summary,
+        rows=rows, pairs=pairs, step_gaps=steps, geometry_observations=viologen_geometry_diagnostics(report),
+        interpretation=[
+            "Relative differences cancel a common absolute-reference constant; they do not validate absolute potentials",
+            "Pairs share five molecules and are not ten independent validation systems",
+            "Changing 4.28 to 4.44 subtracts 0.16 V from calculated potentials; it cannot cure a negative bias",
+            "Remaining step-gap errors cannot be removed by any constant reference shift",
+            "Thermal decomposition is diagnostic; no correction was removed from the baseline",
+        ],
+        reference_context_source="https://pubs.rsc.org/en/content/articlehtml/2021/cp/d1cp00499a")
+
+
+def viologen_geometry_diagnostics(report):
+    """Read the conventional viologen geometries without assuming SMILES atom order."""
+    selected = [s for s in json.loads(CONFIG.read_text())["systems"]
+                if s["id"] in ("pub_npr2v", "pub_menprv", "pub_nprsprv")
+                and s["id"] in report["systems"]]
+    if not selected:
+        return []
+    import numpy as np
+    from ase.io import read
+    from rdkit import Chem
+    from redox.structures.geometry import smiles_to_xyz_map
+    from redox.quality.protonation import hydrogen_topology_status
+    observations = []
+    for system in selected:
+        molecule = Chem.MolFromSmiles(system["seed_smiles"])
+        rings = [list(r) for r in Chem.GetSymmSSSR(molecule) if len(r)==6]
+        oxygen = [a.GetIdx() for a in molecule.GetAtoms() if a.GetAtomicNum()==8]
+        ammonium = [a.GetIdx() for a in molecule.GetAtoms() if a.GetAtomicNum()==7
+                    and not a.GetIsAromatic() and a.GetFormalCharge()==1]
+        for index, charge in enumerate(system["charges"]):
+            path = CALCS / f"{system['id']}_state{index}" / "opt.xyz"
+            if not path.exists():
+                continue
+            topology = hydrogen_topology_status(system["seed_smiles"], path)
+            mapping = smiles_to_xyz_map(system["seed_smiles"], path)
+            row = dict(id=system["id"], name=system["name"], charge=charge,
+                       xyz=str(path), xyz_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                       hydrogen_topology_status=topology)
+            if mapping is None:
+                row["geometry_status"] = "mapping_failed"
+            else:
+                xyz = read(path).positions[list(mapping)]
+                normals = [np.linalg.svd(xyz[r]-xyz[r].mean(axis=0))[2][-1] for r in rings]
+                row["pyridyl_plane_angle_degrees"] = float(np.degrees(np.arccos(np.clip(abs(normals[0]@normals[1]),0,1))))
+                row["min_sulfonate_O_ammonium_N_A"] = min(float(np.linalg.norm(xyz[o]-xyz[n])) for o in oxygen for n in ammonium) if oxygen and ammonium else None
+                row["geometry_status"] = "mapped"
+                row["interpretation_limit"] = "Single optimized conformer; contacts and torsion do not identify the cause of a potential error"
+            observations.append(row)
+    return observations
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--compute", action="store_true")
@@ -245,6 +368,7 @@ def main():
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--only", help="Comma-separated published-system IDs for a disjoint added batch")
     p.add_argument("--plot", action="store_true")
+    p.add_argument("--diagnose", action="store_true", help="Report reference-independent differences and thermal decomposition; no new QM")
     args=p.parse_args()
     if not 0 <= args.worker < args.workers:
         p.error("Require 0 <= worker < workers")
@@ -261,6 +385,14 @@ def main():
         w.writeheader(); w.writerows(report["comparisons"])
     if args.plot:
         plot_report(report)
+    if args.diagnose:
+        diagnostic = reference_diagnostics(report)
+        (OUT / "published_reference_diagnostics.json").write_text(json.dumps(diagnostic,indent=2)+"\n")
+        if diagnostic["status"] == "complete":
+            with (OUT / "published_reference_diagnostics.csv").open("w",newline="") as f:
+                w=csv.DictWriter(f,fieldnames=list(diagnostic["rows"][0]))
+                w.writeheader(); w.writerows(diagnostic["rows"])
+            print(json.dumps(diagnostic["summary"],indent=2))
     print(json.dumps({k:report[k] for k in ("completed_systems","target_systems","missing","statistics")},indent=2))
 
 

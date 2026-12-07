@@ -59,3 +59,40 @@ def test_empty_cache_reports_pending_without_launching_qm(tmp_path):
     assert report["completed_systems"] == 0
     assert len(report["missing"]) == report["target_systems"]
     assert report["overall_statistics"]["MAE_V"] is None
+
+
+def test_relative_diagnostic_cancels_offset_without_changing_baseline():
+    import copy
+    import pytest
+    spec = importlib.util.spec_from_file_location("published_diagnostic", ROOT / "scripts/next_steps/run_published_aqueous.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    def record(g, thermal=0):
+        return dict(G_eV=g, e_elec_eV=g-thermal, g_thermal_eV=thermal)
+    def row(cid, quantity, predicted, measured):
+        return dict(id=cid,name=cid,mechanism="pure_ET",quantity=quantity,
+                    E_calc_V=predicted,E_exp_V=measured,error_V=predicted-measured,thermal_qc_pass=True)
+    report = dict(comparisons=[row("aq_mv","E1",-.65,-.446),
+                               row("pub_a","two_electron_mean",-.8,-.5),
+                               row("pub_b","two_electron_mean",-1.,-.7)],
+                  systems={"aq_mv":dict(records=[record(0),record(-3.63,.05)]),
+                           "pub_a":dict(records=[record(0),record(-3.5),record(-6.96,.04)]),
+                           "pub_b":dict(records=[record(0),record(-3.3),record(-6.56,.04)])})
+    original = copy.deepcopy(report)
+    result = module.reference_diagnostics(report)
+    assert report == original
+    assert result["fitted_parameters"] == 0
+    assert result["summary"]["baseline_absolute_MAE_V"] == pytest.approx(.3)
+    assert result["summary"]["alternative_4_44_absolute_MAE_V"] == pytest.approx(.46)
+    assert result["summary"]["pairwise_MAE_V"] == pytest.approx(0)
+    assert result["summary"]["methyl_viologen_relative_MAE_V"] == pytest.approx(.096)
+    a = next(r for r in result["rows"] if r["id"]=="pub_a")
+    assert a["electronic_only_potential_V"] == pytest.approx(-.78)
+    assert a["thermal_contribution_V"] == pytest.approx(-.02)
+
+
+def test_reference_diagnostic_reports_missing_reference():
+    spec = importlib.util.spec_from_file_location("published_no_reference", ROOT / "scripts/next_steps/run_published_aqueous.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.reference_diagnostics(dict(comparisons=[]))["status"].startswith("missing")

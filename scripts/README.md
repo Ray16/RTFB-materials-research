@@ -65,6 +65,11 @@ two-electron comparisons, and applies no fitted potential offset.
 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \
 python scripts/next_steps/run_published_aqueous.py --plot
 
+# Reference-independent differences, electronic/thermal decomposition and
+# explicit 4.28/4.44 V convention sensitivity. Baseline predictions are retained.
+OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \
+python scripts/next_steps/run_published_aqueous.py --diagnose
+
 # Explicit computation: run only through gpu_reserve with suitable CPU affinity.
 # --only selects a disjoint added batch; --worker/--workers partition molecules.
 gpu_reserve run GPU_INDEX --label published-aqueous -- \
@@ -82,3 +87,10 @@ The legacy methyl-substituted thiazolothiazole dication is excluded from the
 exact published ammonium-terminated tetracation comparison. Historical PCET pKa
 assumptions remain explicit, and methyl viologen's second reduction is excluded
 from reversible two-electron validation statistics.
+
+The optional diagnostic writes `published_reference_diagnostics.json` and `.csv`
+in the same aqueous campaign. Pairwise comparisons share molecules; their pair
+count is not an independent sample size. Methyl viologen uses its first step as
+the reference for differences. These diagnostics do not fit a correction or
+replace the absolute SHE predictions. Step-gap errors are reported separately
+because a constant electrode-reference shift cannot change them.
