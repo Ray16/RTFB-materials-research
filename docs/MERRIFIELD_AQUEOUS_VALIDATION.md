@@ -4,6 +4,12 @@ The fixed water protocol reproduces the **order of the two-electron mean potenti
 
 ## Figures
 
+For a short walkthrough, start with the published viologen means to show the
+relative ordering and absolute bias. Follow with the grafted viologen steps
+and the pH 14 PCET comparison to show what that benchmark supports for candidate
+selection. Close with the counterion and grafting plots to explain the modeling
+choices and the remaining limits on material claims.
+
 | Figure | What it shows |
 | --- | --- |
 | [Published aqueous parity](figures/merrifield_aqueous/published_aqueous_parity.png) | Overall PCET, first and second reductions, and the collective phenylene wave. The shaded band shows ±0.20 V from parity. |
@@ -11,7 +17,7 @@ The fixed water protocol reproduces the **order of the two-electron mean potenti
 | [Grafted PCET at pH 7](figures/merrifield_aqueous/grafted_pcet_ph7.png) · [pH 14](figures/merrifield_aqueous/grafted_pcet_ph14.png) | Potential–capacity trade-offs at each pH. The dashed vertical line marks ideal hydrogen evolution. The unqualified 2,6-dihydroxyanthraquinone redox pair is omitted. |
 | [Grafted viologen steps](figures/merrifield_aqueous/grafted_viologen_steps.png) | E1 and E2 for the three grafts with the ideal pH 7 hydrogen-evolution line. |
 | [Explicit counterion sensitivity](figures/merrifield_aqueous/counterion_potential_shifts.png) | Signed E1 and E2 shifts in the four single-geometry contact-pair pilots. |
-| [Relative grafting free energies](figures/merrifield_aqueous/grafting_free_energies.png) | Water and acetonitrile ΔΔG values within each reaction class. The horizontal separator separates the lawsone and bipyridinium reference groups. |
+| [Relative grafting free energies](figures/merrifield_aqueous/grafting_free_energies.png) | Water and acetonitrile ΔΔG values within each reaction class. The upper group uses lawsone as its reference, and the lower group uses 1-methyl-4,4′-bipyridinium. |
 
 ## Aqueous literature and the benchmark
 
@@ -69,7 +75,7 @@ Aqueous chloride association is uphill by **33.71 kJ/mol** for the first chlorid
 
 Salt identity can matter through several mechanisms. Jang et al. report a **3 mV** first-wave difference between methyl viologen chloride and nitrate under their matched-anion conditions, with a **2.6-fold** difference in the reported diffusion coefficient. For aprotic anthraquinones, Kim et al. reduced the second-wave MAE from **329 to 145 mV** by modeling explicit supporting-cation pairing. For neutral aqueous bis(sulfopropyl)viologen, changing KCl to tetrabutylammonium chloride improved two-electron cycling. Aqueous redox-targeting experiments with styrenyl viologen polymers show salt-dependent swelling and accessible discharge across chloride, bromide and iodide. Small direct voltage shifts can coexist with large changes in transport, reduced-state solubility and polymer utilization. [Jang et al., Table II](https://doi.org/10.1149/1945-7111/ac2759) · [Kim et al.](https://doi.org/10.1021/acs.jpcc.6b07558) · [Bis(sulfopropyl)viologen study](https://doi.org/10.1002/batt.202500852) · [Aqueous styrenyl viologen redox targeting](https://doi.org/10.1002/chem.71148)
 
-Use the implicit-solvent calculation as the intrinsic molecular baseline. For a lead with a strong-binding ion, multivalent or localized charges, or a measured salt-dependent step, evaluate state-specific association over multiple contact and solvent-separated geometries with matched salt and solvent. Treat salt uptake, swelling and transport separately when moving from a capped monomer to the polymer. A strictly matched explicit-ion effect on the two-step ladder of an **exact aqueous Merrifield graft** is still unmeasured in the saved campaign.
+Use the implicit-solvent calculation as the intrinsic molecular baseline. For a lead with a strong-binding ion, multivalent or localized charges, or a measured salt-dependent step, evaluate state-specific association over multiple contact and solvent-separated geometries with matched salt and solvent. Treat salt uptake, swelling and transport separately when moving from a capped monomer to the polymer. The saved campaign lacks a matched explicit-ion calculation for the two-step ladder of an **exact aqueous Merrifield graft**.
 
 ## Local grafting ΔG
 

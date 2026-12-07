@@ -26,6 +26,15 @@ feasibility or material performance.
 - **Demonstration.** Grafted 5,10-dihydrophenazines (DMPZ) give a tunable
   two-electron catholyte family, +0.21 to +0.62 V versus Fc.
 
+## Aqueous follow-up
+
+The [aqueous Merrifield validation](docs/MERRIFIELD_AQUEOUS_VALIDATION.md)
+uses water and reports potentials versus SHE. It compares published soluble
+flow-battery compounds, evaluates candidate grafts, and checks the effects of
+counterion pairing and local grafting thermodynamics. The report links to
+[seven figures](docs/MERRIFIELD_AQUEOUS_VALIDATION.md#figures) that can be
+rebuilt from committed data without the calculation archive.
+
 ## Reproduce the paper's figures and SI
 
 Python 3.10+ with the packages in `requirements-manuscript.txt`, the Graphviz
@@ -128,9 +137,6 @@ core subset (`structures.candidates`, `backends.uma_current`, `backends.dft`,
 orchestrated by `workflows.motifs`). Additional modules under `workflows/` and
 `quality/` support extended oligomer, counterion, and recovery campaigns documented
 in `docs/ARCHITECTURE.md`, `docs/WORKFLOWS.md` and `docs/RUNNING_CAMPAIGNS.md`.
-The [aqueous Merrifield validation](docs/MERRIFIELD_AQUEOUS_VALIDATION.md)
-includes published aqueous benchmarks, grafting and counterion results, and
-figures that can be rebuilt from committed data.
 
 ## Raw records
 
