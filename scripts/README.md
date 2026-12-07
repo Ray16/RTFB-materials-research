@@ -94,3 +94,9 @@ count is not an independent sample size. Methyl viologen uses its first step as
 the reference for differences. These diagnostics do not fit a correction or
 replace the absolute SHE predictions. Step-gap errors are reported separately
 because a constant electrode-reference shift cannot change them.
+
+The [Merrifield aqueous validation](../docs/MERRIFIELD_AQUEOUS_VALIDATION.md)
+also documents the grafted-monomer comparison, matched grafting references,
+and explicit counterion pilot. Run
+`PYTHONPATH=src python scripts/next_steps/replay_merrifield_aqueous.py` to replay
+those three analyses from the local campaign.

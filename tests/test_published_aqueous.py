@@ -24,6 +24,27 @@ def test_published_charge_ladders_and_electron_counts():
             assert abs(sum(targets)/len(targets)-system["E_exp_V_vs_SHE"]) < 1e-10
 
 
+def test_reported_extended_viologen_steps():
+    systems = {
+        row["id"]: row for row in json.loads((ROOT / "config/published_water.json").read_text())["systems"]
+    }
+    assert systems["pub_npr2ttz"]["E_steps_exp_V_vs_SHE"] == [-0.38, -0.50]
+    assert systems["pub_npr2pv"]["E_steps_exp_V_vs_SHE"] is None
+
+
+def test_graft_connectivity_check_rejects_positional_isomer():
+    spec = importlib.util.spec_from_file_location(
+        "merrifield_replay", ROOT / "scripts/next_steps/replay_merrifield_aqueous.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    oxidized = {"smiles": "O=C1c2ccc(O)cc2C(=O)c2cc(OCc3ccc(C)cc3)ccc12"}
+    wrong_isomer = {"smiles": "Oc1ccc2c(O)c3cc(OCc4ccc(C)cc4)ccc3c(O)c2c1"}
+    matching_reduced = {"smiles": "Cc1ccc(COc2ccc3c(O)c4ccc(O)cc4c(O)c3c2)cc1"}
+    assert not module.same_heavy_graph(oxidized, wrong_isomer)
+    assert module.same_heavy_graph(oxidized, matching_reduced)
+
+
 def test_water_config_keeps_static_and_optical_response_distinct():
     solvent = json.loads((ROOT / "config/electrolyte_water.json").read_text())["solvent"]
     assert solvent["name"] == "water"
