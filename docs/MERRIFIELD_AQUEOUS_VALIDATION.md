@@ -4,6 +4,8 @@ The fixed water protocol reproduces the **order of the two-electron mean potenti
 
 ## Figures
 
+The [HTML figure guide](aqueous_validation_figures.html) explains the experimental and computed values shown in each figure.
+
 For a short walkthrough, start with the published viologen means to show the
 relative ordering and absolute bias. Follow with the grafted viologen steps
 and the pH 14 PCET comparison to show what that benchmark supports for candidate
@@ -22,6 +24,8 @@ choices and the remaining limits on material claims.
 | [Relative grafting free energies](figures/merrifield_aqueous/grafting_free_energies.png) | Water and acetonitrile ΔΔG values within each reaction class. The upper group uses lawsone as its reference, and the lower group uses 1-methyl-4,4′-bipyridinium. |
 
 ## Aqueous literature and the benchmark
+
+The parity figure uses AQS for anthraquinone-2-sulfonate, AQDS for anthraquinone-2,7-disulfonate, 2,6-DHAQ for 2,6-dihydroxyanthraquinone, DHPS for 7,8-dihydroxyphenazine-2-sulfonate, and ACA for alloxazine-7-carboxylic acid. The viologen labels BTMAP-Vi, Me(NPr)V, (NPr)(SPr)V, and TTz viologen refer to the bis(trimethylammoniopropyl), methyl/trimethylammoniopropyl, trimethylammoniopropyl/sulfopropyl, and thiazolothiazole-extended compounds, respectively.
 
 Useful screening precedents span three different observables. Er et al. screened 1,710 quinone/hydroquinone pairs for their overall two-electron, two-proton potential. RedDB uses the same type of net couple for quinones and aza-aromatics. A recent computational/experimental negolyte screen calibrated a single one-electron reduction with aqueous continuum solvation. For both sequential one-electron steps, DeBruler et al. used electronic-structure analysis to design extended bipyridiniums and subsequently cycled them in neutral flow cells. Achazi et al. benchmarked both steps for benzazolyl-pyridinyl motifs with a conformer/DFT workflow in **acetonitrile**. [Er et al.](https://doi.org/10.1039/C4SC03030C) · [RedDB](https://doi.org/10.1038/s41597-022-01832-2) · [Aqueous single-reduction screen](https://doi.org/10.1021/acselectrochem.6c00233) · [DeBruler et al.](https://doi.org/10.1021/jacsau.2c00184) · [Achazi et al.](https://doi.org/10.1002/jcc.27299)
 

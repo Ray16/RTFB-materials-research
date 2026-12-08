@@ -33,6 +33,43 @@ PUBLISHED_VIOLOGENS = {
     "pub_npr2ttz": "Thiazolothiazole-extended viologen",
     "pub_npr2pv": "Phenylene-bridged bispyridinium",
 }
+PARITY_LABELS = {
+    "aq_1_4_bq": "1,4-Benzoquinone",
+    "aq_1_4_nq": "1,4-Naphthoquinone",
+    "aq_lawsone": "Lawsone",
+    "aq_aqs": "AQS",
+    "aq_aqds": "AQDS",
+    "aq_2_6_dhaq": "2,6-DHAQ",
+    "aq_dhps": "DHPS",
+    "aq_aca": "ACA",
+    "aq_mv": "Methyl viologen",
+    "pub_npr2v": "BTMAP-Vi",
+    "pub_menprv": "Me(NPr)V",
+    "pub_nprsprv": "(NPr)(SPr)V",
+    "pub_npr2ttz": "TTz viologen",
+    "pub_npr2pv": "Phenylene bispyridinium",
+}
+# Label endpoints in data coordinates keep the close viologen waves distinct.
+PARITY_LABEL_POSITIONS = {
+    ("aq_1_4_bq", "overall_PCET"): (0.64, 0.75, "right"),
+    ("aq_1_4_nq", "overall_PCET"): (0.39, 0.46, "right"),
+    ("aq_lawsone", "overall_PCET"): (0.42, 0.23, "left"),
+    ("aq_aqs", "overall_PCET"): (0.14, -0.025, "right"),
+    ("aq_aqds", "overall_PCET"): (0.28, 0.11, "left"),
+    ("aq_2_6_dhaq", "overall_PCET"): (-0.77, -0.755, "right"),
+    ("aq_dhps", "overall_PCET"): (-0.93, -0.46, "right"),
+    ("aq_aca", "overall_PCET"): (-0.69, -0.565, "right"),
+    ("aq_mv", "E1"): (-0.40, -0.675, "left"),
+    ("pub_npr2v", "E1"): (-0.22, -0.52, "left"),
+    ("pub_menprv", "E1"): (-0.47, -0.42, "right"),
+    ("pub_nprsprv", "E1"): (-0.27, -0.75, "left"),
+    ("pub_npr2ttz", "E1"): (-0.22, -0.61, "left"),
+    ("pub_npr2v", "E2"): (-0.62, -1.05, "left"),
+    ("pub_menprv", "E2"): (-0.85, -1.15, "right"),
+    ("pub_nprsprv", "E2"): (-0.96, -0.935, "right"),
+    ("pub_npr2ttz", "E2"): (-0.39, -0.865, "left"),
+    ("pub_npr2pv", "two_electron_mean"): (-0.67, -1.19, "left"),
+}
 
 
 def save(fig, directory, name):
@@ -59,7 +96,7 @@ def plot_published_parity(comparisons, directory):
     if not rows:
         return
     apply_style()
-    fig, ax = plt.subplots(figsize=(10, 10), layout="constrained")
+    fig, ax = plt.subplots(figsize=(16, 15), layout="constrained")
     lo = min(min(r["E_exp_V"], r["E_calc_V"]) for r in rows) - 0.10
     hi = max(max(r["E_exp_V"], r["E_calc_V"]) for r in rows) + 0.10
     ax.fill_between([lo, hi], [lo - .20, hi - .20], [lo + .20, hi + .20], color="#ededed")
@@ -68,7 +105,15 @@ def plot_published_parity(comparisons, directory):
         points = [r for r in rows if r["quantity"] == quantity]
         if points:
             ax.scatter([r["E_exp_V"] for r in points], [r["E_calc_V"] for r in points],
-                       color=color, marker=marker, s=105, edgecolor="#333333", linewidth=.7, label=label)
+                       color=color, marker=marker, s=16 if quantity == "E1" else 50,
+                       edgecolor="#333333", linewidth=.55, label=label, zorder=4)
+    for row in rows:
+        key = (row["id"], row["quantity"])
+        point = (row["E_exp_V"], row["E_calc_V"])
+        x, y, alignment = PARITY_LABEL_POSITIONS.get(key, (point[0] + 0.06, point[1], "left"))
+        ax.annotate(PARITY_LABELS.get(row["id"], row["name"]), point, xytext=(x, y), ha=alignment,
+                    va="center", arrowprops={"arrowstyle": "-", "color": "#666666", "lw": 0.9,
+                                             "shrinkA": 4, "shrinkB": 3}, zorder=3)
     ax.set(xlim=(lo, hi), ylim=(lo, hi), xlabel="Measured potential vs SHE (V)",
            ylabel="Calculated potential vs SHE (V)", title="Published aqueous redox potentials")
     ax.set_aspect("equal")
