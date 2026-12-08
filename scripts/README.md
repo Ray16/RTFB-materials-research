@@ -59,7 +59,7 @@ free energies. Render the eight single-panel figures from the committed result t
 Matplotlib (see `requirements-manuscript.txt`).
 
 ```bash
-python scripts/plotting/validation/plot_merrifield_aqueous.py --pdf
+python scripts/plotting/validation/plot_merrifield_aqueous.py
 ```
 
 The validation commands default to `results/aqueous_merrifield_2026-12-01/`.

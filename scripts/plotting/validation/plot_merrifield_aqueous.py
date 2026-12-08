@@ -35,16 +35,13 @@ PUBLISHED_VIOLOGENS = {
 }
 
 
-def save(fig, directory, name, *, vector=False):
+def save(fig, directory, name):
     directory.mkdir(parents=True, exist_ok=True)
     fig.savefig(directory / f"{name}.png", dpi=DPI, facecolor="white")
-    if vector:
-        with plt.rc_context({"pdf.fonttype": 42}):
-            fig.savefig(directory / f"{name}.pdf", facecolor="white", metadata={"CreationDate": None})
     plt.close(fig)
 
 
-def plot_published_parity(comparisons, directory, *, vector=False):
+def plot_published_parity(comparisons, directory):
     """Plot experimental observables once per couple or once per resolved step."""
     resolved = {row["id"] for row in comparisons if row["quantity"] == "E1"}
     groups = (
@@ -77,10 +74,10 @@ def plot_published_parity(comparisons, directory, *, vector=False):
     ax.set_aspect("equal")
     grid_xy(ax)
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncols=2, frameon=False)
-    save(fig, directory, "published_aqueous_parity", vector=vector)
+    save(fig, directory, "published_aqueous_parity")
 
 
-def plot_published_means(comparisons, directory, *, vector=False):
+def plot_published_means(comparisons, directory):
     rows = sorted(
         (row for row in comparisons if row["id"] in PUBLISHED_VIOLOGENS and row["thermal_qc_pass"]
          and row["quantity"] == "two_electron_mean"),
@@ -98,11 +95,11 @@ def plot_published_means(comparisons, directory, *, vector=False):
            title="Two-electron means for published viologens")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncols=2, frameon=False)
     grid_x(ax)
-    save(fig, directory, "published_viologen_means", vector=vector)
+    save(fig, directory, "published_viologen_means")
 
 
 
-def plot_published_wave_gaps(comparisons, directory, *, vector=False):
+def plot_published_wave_gaps(comparisons, directory):
     by_step = {
         (row["id"], row["quantity"]): row for row in comparisons
         if row["thermal_qc_pass"] and row["id"] in PUBLISHED_VIOLOGENS and row["quantity"] in ("E1", "E2")
@@ -128,10 +125,10 @@ def plot_published_wave_gaps(comparisons, directory, *, vector=False):
     ax.set_xlim(min(measured + calculated) - 0.06, max(measured + calculated) + 0.06)
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncols=2, frameon=False)
     grid_x(ax)
-    save(fig, directory, "published_viologen_wave_gaps", vector=vector)
+    save(fig, directory, "published_viologen_wave_gaps")
 
 
-def plot_pcet(aqueous, pH, directory, *, vector=False):
+def plot_pcet(aqueous, pH, directory):
     fig, ax = plt.subplots(figsize=(11.5, 7.0), layout="constrained")
     field = f"pcet_pH_{pH}_V"
     points = {key: row for key, row in aqueous["candidates"].items() if field in row}
@@ -153,10 +150,10 @@ def plot_pcet(aqueous, pH, directory, *, vector=False):
            xlabel="Overall reduction potential vs SHE (V)", ylabel="Two-electron capacity (mAh/g)")
     ax.legend(loc="upper center", bbox_to_anchor=(0.50, -0.15), frameon=False)
     grid_xy(ax)
-    save(fig, directory, f"grafted_pcet_ph{pH}", vector=vector)
+    save(fig, directory, f"grafted_pcet_ph{pH}")
 
 
-def plot_viologen_ladder(aqueous, directory, *, vector=False):
+def plot_viologen_ladder(aqueous, directory):
     candidates = [(key, row) for key, row in aqueous["candidates"].items() if "E1_V" in row]
     fig, ax = plt.subplots(figsize=(12, 5.7), layout="constrained")
     her = aqueous["water_window_V_by_pH"]["7"][0]
@@ -172,10 +169,10 @@ def plot_viologen_ladder(aqueous, directory, *, vector=False):
            xlabel="Reduction potential vs SHE (V)", title="Two-step reduction of viologen grafts at pH 7")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.19), ncols=2, frameon=False)
     grid_x(ax)
-    save(fig, directory, "grafted_viologen_steps", vector=vector)
+    save(fig, directory, "grafted_viologen_steps")
 
 
-def plot_counterions(counterion, directory, *, vector=False):
+def plot_counterions(counterion, directory):
     conditions = {
         "mv_water": ("Methyl viologen", "chloride in water"),
         "bq_mecn": ("1,4-Benzoquinone", "tetramethylammonium in MeCN"),
@@ -199,10 +196,10 @@ def plot_counterions(counterion, directory, *, vector=False):
            xlabel="Potential shift from contact pairing (mV)", title="Explicit counterion sensitivity")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncols=2, frameon=False)
     grid_x(ax)
-    save(fig, directory, "counterion_potential_shifts", vector=vector)
+    save(fig, directory, "counterion_potential_shifts")
 
 
-def plot_grafting(grafting, directory, *, vector=False):
+def plot_grafting(grafting, directory):
     fig, ax = plt.subplots(figsize=(13, 8.2), layout="constrained")
     order = list(GRAFT_LABELS)
     ax.axvline(0, color=NEUTRAL, linewidth=1.3)
@@ -222,27 +219,26 @@ def plot_grafting(grafting, directory, *, vector=False):
            xlabel="Grafting ΔΔG vs route reference (kJ/mol)", title="Local Merrifield grafting free energies")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncols=2, frameon=False)
     grid_x(ax)
-    save(fig, directory, "grafting_free_energies", vector=vector)
+    save(fig, directory, "grafting_free_energies")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--pdf", action="store_true", help="Also export each single-panel figure as vector PDF")
     args = parser.parse_args()
     data = json.loads(args.data.read_text())
     if data["schema_version"] != 1:
         parser.error("Unsupported figure-data version")
     apply_style()
-    plot_published_parity(data["published_comparisons"], args.output_dir, vector=args.pdf)
-    plot_published_means(data["published_comparisons"], args.output_dir, vector=args.pdf)
-    plot_published_wave_gaps(data["published_comparisons"], args.output_dir, vector=args.pdf)
+    plot_published_parity(data["published_comparisons"], args.output_dir)
+    plot_published_means(data["published_comparisons"], args.output_dir)
+    plot_published_wave_gaps(data["published_comparisons"], args.output_dir)
     for pH in (7, 14):
-        plot_pcet(data["aqueous"], pH, args.output_dir, vector=args.pdf)
-    plot_viologen_ladder(data["aqueous"], args.output_dir, vector=args.pdf)
-    plot_counterions(data["counterion"], args.output_dir, vector=args.pdf)
-    plot_grafting(data["grafting"], args.output_dir, vector=args.pdf)
+        plot_pcet(data["aqueous"], pH, args.output_dir)
+    plot_viologen_ladder(data["aqueous"], args.output_dir)
+    plot_counterions(data["counterion"], args.output_dir)
+    plot_grafting(data["grafting"], args.output_dir)
 
 
 if __name__ == "__main__":
