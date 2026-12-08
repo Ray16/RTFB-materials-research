@@ -15,6 +15,7 @@ records and a GPU cluster. The scripts below are the ones behind the JCIM paper.
 | Figure 5a/5b (Pareto fronts) | `plotting/manuscript/fig5_pareto.py` | `data/manuscript/full_pool_scored_legacyG_MeCN_TBAPF6.csv` |
 | Figure 6a/6b (DMPZ design rule) | `plotting/manuscript/fig6_dmpz_design_rule.py` | same scored table |
 | Figure 7 (proposed cells) | `plotting/manuscript/fig7_cell_voltage.py` | same scored table |
+| Figure 8a/8b (surrogate parity, expanded catholyte space) | `plotting/manuscript/fig8_multitier_acquisition.py` | `data/manuscript/campaign_20261126_ledger.json`, `data/manuscript/uma_surrogate_training_couples.csv`, `data/manuscript/expanded_tier2_scored_2026-11-27.csv`, scored table |
 | TOC graphic | `plotting/manuscript/fig_toc.py` | same scored table |
 | Exact structures of the scored candidates (`data/manuscript/pool_structures.csv`) | `manuscript/pool_structures.py` | `config/*.py` candidate definitions, scored table |
 | Supporting Information + `manuscript/si_tables/` | `manuscript/build_si.py` | the records above and `manuscript/evidence/` |

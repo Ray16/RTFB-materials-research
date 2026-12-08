@@ -12,9 +12,9 @@ and the pH 14 PCET comparison to show what that benchmark supports for candidate
 selection. Close with the counterion and grafting plots to explain the modeling
 choices and the remaining limits on material claims.
 
-| [Figure | What it shows |
+| Figure | What it shows |
 | --- | --- |
-| Published aqueous parity](figures/merrifield_aqueous/published_aqueous_parity.png) | Overall PCET, first and second reductions, and the collective phenylene wave. The shaded band shows ±0.20 V from parity. |
+| [Published aqueous parity](figures/merrifield_aqueous/published_aqueous_parity.png) | Overall PCET, first and second reductions, and the collective phenylene wave. The shaded band shows ±0.20 V from parity. |
 | [Published viologen means](figures/merrifield_aqueous/published_viologen_means.png) | The five soluble viologen means retain their order despite the absolute offset. |
 | [Published viologen wave gaps](figures/merrifield_aqueous/published_viologen_wave_gaps.png) | Calculated and measured E1 − E2 for the four derivatives with individually reported waves. |
 | [Grafted PCET at pH 7](figures/merrifield_aqueous/grafted_pcet_ph7.png) | Potential and capacity for the neutral-pH candidates. The dashed vertical line marks ideal hydrogen evolution. |

@@ -1,6 +1,6 @@
 # A validated, reproducible pipeline for screening graftable redox motifs for non-aqueous organic redox flow batteries
 
-_Draft v0 (JCIM target), last updated 2026-11-27. Remaining **[TODO]** markers are author and publisher metadata only: the SI and data DOIs, repository release tag, author list, contributions, funding, and competing interests._
+_Draft v0 (JCIM target), last updated 2026-12-07. Remaining **[TODO]** markers are author and publisher metadata only: the SI and data DOIs, repository release tag, author list, contributions, funding, and competing interests._
 
 ---
 
@@ -33,10 +33,11 @@ window once the systematic +0.37–0.55 V catholyte second-wave bias is accounte
 for—highlighting 3,7-blocked 3,7-difluorophenothiazine (+1.16 V, 152.5 mAh g⁻¹),
 grafted phenoxazines (+1.08 to +1.30 V, up to 179 mAh g⁻¹), and 2,7-dicyano
 dihydrophenazine (+0.88 V), alongside a higher-capacity anthraquinone anolyte
-(−1.54 V xTB tier; −1.69 V native DFT-frequency tier). Pairing these leads gives
-proposed cells of about 1.7–1.9 V for the DMPZ series, 2.64 V for the
+(−1.54 V xTB tier; −1.69 V native DFT-frequency tier). Pairing these leads predicts nominal full-cell voltages of about 1.7–1.9 V for the DMPZ series, 2.64 V for the
 3,7-blocked difluorophenothiazine/anthraquinone pair, and up to ~2.6–2.9 V
-(bias-corrected) for the phenoxazine/anthraquinone pairs. The code, worked
+(bias-corrected) for the phenoxazine/anthraquinone pairs; all candidate rankings
+and full-cell voltages are computational predictions rather than demonstrations
+of graft synthesis, reversible capacity, or cell cycling. The code, worked
 examples, and tests are released.
 ---
 
@@ -544,9 +545,18 @@ Second, the spacing between the two waves of a molecule (|E₁ − E₂|) does n
 depend on the ferrocene reference, yet it is computed too wide in all nine
 two-wave benchmark molecules by +0.19 to +0.70 V (mean +0.34 V; e.g., +0.35–0.38 V
 for 1,4-benzoquinones, +0.35 V for 3,7-dimethoxyphenothiazine, and +0.70 V for
-1,2-naphthoquinone). This systematic widening reflects continuum SMD
+1,2-naphthoquinone). Two leading candidate mechanisms for this systematic widening are continuum SMD
 under-solvation of doubly charged (±2) states relative to ±1 radicals and the
-absence of explicit counterion (TBA⁺/PF₆⁻) pairing. Consequently, raw computed
+absence of explicit counterion (TBA⁺/PF₆⁻) pairing, although their relative
+contributions remain unresolved by the current evidence. An exploratory
+single-geometry explicit contact-pair pilot (SI S13) produces small shifts across
+three MeCN models (1,4-benzoquinone with 0.1 M Me₄N⁺ as a TBA⁺ proxy: ΔE₁ =
++0.001 mV, ΔE₂ = +7.6 mV; N-ethyl-3,7-dimethoxyphenothiazine and BMEPZ with
+0.1 M PF₆⁻: ΔE₂ = −1.1 to −1.3 mV) and one aqueous model (methyl viologen with
+1 M Cl⁻: ±0.12 mV). Because those pilots sample one contact geometry per
+stoichiometry, omit solvent-separated ion pairs, and use proxy or non-matched
+electrolytes in MeCN, they do not constitute a causal decomposition of the
+wave-gap error. Regardless of the microscopic partition, raw computed
 disproportionation free energies (ΔG_disp = F·|E₁ − E₂|) systematically
 overestimate radical-intermediate stability by ~20–68 kJ mol⁻¹, and raw second-wave
 potentials (E₂) are pushed too close to the electrolyte stability limits.
@@ -859,7 +869,40 @@ lists the open questions about its synthesis. A capped graft is also not the sam
 as its soluble parent or an oligomer. What the screen does provide is a
 quality-checked, internally consistent map of where these chemistries sit, a
 substituent rule for moving a DMPZ catholyte toward a target potential, and a
-concrete set of anolyte/catholyte pairings that experiments can test.
+concrete set of predicted anolyte/catholyte pairings that experiments can test.
+
+### Scoped transfer check: aqueous benchmark, counterion pilot, and local grafting thermodynamics
+
+To test where the same fixed-protocol workflow transfers outside acetonitrile and
+where it struggles, we ran a scoped follow-up in implicit water (SMD/ALPB,
+potentials versus SHE, zero fitted offset; full tables in SI S13 and standalone
+figure guide in `docs/MERRIFIELD_AQUEOUS_VALIDATION.md`). Across five published
+soluble two-electron viologen derivatives [DeBruler 2017; Luo 2018; Pan 2021],
+the protocol recovers all 10 of 10
+pairwise two-electron mean-potential orderings (69 mV pairwise-difference MAE),
+while predicting absolute means 0.31 V too negative on average and giving a
+0.166 V MAE across the four derivatives with resolved wave gaps (E₁ − E₂; SI
+Table S13a). That supports relative mean-potential ranking within the tested
+panel, whereas second-electron access and electrolyte-window decisions require
+stronger evidence.
+
+Applying the same aqueous protocol to eight grafted Merrifield candidates at
+common pH (SI Table S13b) also exercises the automated connectivity gate: the
+saved reduced state of mono-O-benzylated 2,6-dihydroxyanthraquinone places the
+remaining phenolic hydroxyl on a different ring position from the oxidized graft,
+so its redox potential is excluded rather than reported. Among the remaining
+candidates, N-benzylated alloxazine and O-benzylated 2-hydroxyphenazine form the
+provisional alkaline PCET trade-off, and thiazolothiazole-extended viologen gives
+the least negative second step among the three grafted viologens—all presented as
+computational predictions. In the accompanying exploratory contact-pair pilot
+(SI Table S13c), adding explicit Cl⁻ to aqueous methyl viologen at 1 M shifts
+either step by only ±0.12 mV, which applies to one molecule and modeled salt
+condition and does not resolve continuum versus ion-pairing errors more broadly.
+Finally, balanced local grafting free energies (4-methylbenzyl chloride site at
+298.15 K; SI Table S13d) are exergonic across all eight tested precursors in both
+acetonitrile and water; these values compare local attachment thermodynamics
+within each reaction class and do not establish grafting yield, regioselectivity,
+kinetics, or polymer accessibility.
 
 ### Computational cost and throughput
 
@@ -978,8 +1021,13 @@ The applied results rest on a benchmark without any fitting. Across 39 endpoints
 0.247 V and a systematic bias of +0.19 V (0.232 V with the cheaper gas-phase xTB
 thermal tier used for the pool). Because the error is largely a shared offset,
 the pipeline ranks candidates more reliably than it places absolute potentials,
-while wave spacing |E₁ − E₂| is systematically widened by +0.19 to +0.70 V due to
-continuum under-solvation of ±2 ions and absent counterion pairing. The 91-candidate
+while wave spacing |E₁ − E₂| is systematically widened by +0.19 to +0.70 V, with
+the relative contributions of continuum under-solvation of ±2 ions and absent
+counterion pairing remaining unresolved (SI S13). A scoped aqueous transfer check
+similarly recovers all 10/10 pairwise two-electron mean-potential orderings across
+five soluble viologens while exhibiting a −0.31 V absolute offset and 0.166 V
+wave-gap MAE, reinforcing that the method is strongest for relative screening
+within a matched solvent and family. The 91-candidate
 screen shows a strongly anolyte-dominated space (85 anolyte / 6 catholyte; 89 of
 91 are two-electron couples). Grafted 5,10-dihydrophenazine two-electron catholytes
 fill part of the sparse catholyte region with a matched substituent rule (+0.21 to
@@ -990,9 +1038,11 @@ and per-family diversity anchors → fast solvated DFT+SMD) expands the strict r
 candidates at raw E₂ = +2.00–2.40 V) at ~9.3× lower GPU cost, highlighting
 3,7-blocked 3,7-difluorophenothiazine (+1.16 V), grafted phenoxazines (+1.08 to
 +1.30 V), and a 6-(dimethylamino)anthraquinone anolyte (−1.54 V xTB tier; −1.69 V
-native DFT-frequency tier). Pairing these leads gives proposed cells of about
-1.7–1.9 V for DMPZ, 2.64 V for 3,7-difluorophenothiazine/anthraquinone, and
-2.63–2.86 V (bias-corrected) for phenoxazine/anthraquinone pairs.
+native DFT-frequency tier). Pairing these leads predicts nominal full-cell
+voltages of about 1.7–1.9 V for DMPZ, 2.64 V for
+3,7-difluorophenothiazine/anthraquinone, and 2.63–2.86 V (bias-corrected) for
+phenoxazine/anthraquinone pairs; all candidate rankings, local grafting ΔG values,
+and cell voltages are computational predictions.
 
 These results are bounded by explicit methodological and chemical-space
 limitations. (i) The proposed full cells are proposals computed as the difference
@@ -1015,14 +1065,19 @@ tetrathiafulvalenes (TTFs), 1,2,4,5-tetrazines, and ambipolar verdazyl or Blatte
 radicals (which will directly exercise the pipeline's ambipolar symmetric-cell
 path).
 
-Four next steps follow: (1) complete explicit counterion-pairing (PF₆⁻/TBA⁺) and
-dimer/trimer Merrifield oligomer controls (using `redox.structures.oligomers`) to
-quantify the ±2 spacing bias and monomer-to-polymer truncation error; (2) add
-broken-symmetry singlet stability checks (`mf.stability(external=True)`) and
-Boltzmann conformer weighting on Tier-3 leads; (3) expand the library to the
-high-value blocked catholyte and ambipolar motifs listed above and finish the
-three held catholyte dication Hessians; and (4) synthesize and electrochemically
-test the 3,7-blocked phenothiazine/phenoxazine and DMPZ pairings. The code,
+Four next steps follow: (1) perform a matched electrochemical experiment
+measuring both redox steps for one exact grafted motif (or its
+4-methylbenzyl-capped analogue) alongside its soluble parent under the same
+solvent, supporting salt, and pH, directly testing the parent-to-graft transfer
+that the screening model relies on before full-cell cycling; (2) extend explicit
+counterion-pairing (multi-conformer contact and solvent-separated PF₆⁻/TBA⁺
+ensembles) and dimer/trimer Merrifield oligomer controls (using
+`redox.structures.oligomers`) to decompose the ±2 spacing bias and monomer-to-polymer
+truncation error; (3) add broken-symmetry singlet stability checks
+(`mf.stability(external=True)`) and Boltzmann conformer weighting on Tier-3
+leads; and (4) expand the library to the high-value blocked catholyte and
+ambipolar motifs listed above and finish the three held catholyte dication
+Hessians. The code,
 worked examples, and test suite are released so that the reported numbers can be
 checked and extended independently.
 
@@ -1052,7 +1107,11 @@ The Supporting Information (available free of charge at [TODO: DOI/URL]) contain
   3,7-dimethoxyphenothiazine (E₁, E₂, mean potentials, shifts relative to the xTB
   tier, and per-state QC status);
 - S12, multi-tier data-acquisition summary and full DFT+SMD table for the 30 newly
-  scored catholyte and anolyte candidates from the 223-candidate unified campaign.
+  scored catholyte and anolyte candidates from the 223-candidate unified campaign;
+- S13, scoped aqueous transfer check (soluble viologen panel, grafted aqueous
+  candidates with the connectivity-mismatched 2,6-dihydroxyanthraquinone redox
+  pair excluded, exploratory single-geometry counterion pilot, and local grafting
+  free energies).
 
 Long tables are also provided as CSV files.
 
@@ -1062,7 +1121,7 @@ Versioned code and curated metadata are maintained in the public project
 repository (https://github.com/Ray16/RTFB-materials-research). The release provides the `redox` command registry and five worked examples under
 `examples/` that rebuild stored scientific results without rerunning DFT (checked
 with `scripts/validation/check_refactor_oracles.py`). It also includes a test suite
-of 847 passing tests (1 skipped; `pytest tests -q`, run 2026-11-26) and a
+of 873 passing tests (1 skipped; `pytest tests -q`, run 2026-12-07) and a
 hash-checked thermochemistry code that the worked examples depend on. The worked
 examples exercise this code on earlier systems; the numbers of this paper are
 regenerated separately. Every figure and the SI are rebuilt from committed tables by
@@ -1085,8 +1144,10 @@ without binary SCF checkpoints) covering all 92 scored candidates, all 30
 benchmark molecules, ferrocene, and the DMPZ/phenothiazine native DFT-frequency
 confirmations has been assembled and verified against the committed pool record
 (median |ΔG| = 0.81 meV), ready for public DOI deposition. The tables the figures
-are built from (the scored candidate pool, exact capped-graft SMILES, and
-outer-sphere estimates) are in the repository under `data/manuscript/`. The
+are built from (the scored candidate pool, exact capped-graft SMILES, outer-sphere
+estimates, expanded Tier-2 scores, and the 223-candidate campaign ledger) are in
+the repository under `data/manuscript/`, and the curated aqueous follow-up tables
+are in `data/curated/merrifield_aqueous/figure_data.json`. The
 smaller records behind specific statements in this paper (the 39-endpoint
 benchmark record, the BMEPZ check, the SCF-policy control, the benchmark
 re-scored at the pool's thermal tier, the readiness checks, the native
@@ -1139,5 +1200,8 @@ are used in the text; JCIM numbering will be applied at submission.*
 - **[Daub 2021]** Daub, N.; Janssen, R. A. J.; Hendriks, K. H. Imide-Based Multielectron Anolytes as High-Performance Materials in Nonaqueous Redox Flow Batteries. *ACS Appl. Energy Mater.* **2021**, *4* (9), 9248–9257. DOI: 10.1021/acsaem.1c01490.
 - **[Gerken 2015]** Gerken, J. B.; Stahl, S. S. High-Potential Electrocatalytic O₂ Reduction with Nitroxyl/NOx Mediators: Implications for Fuel Cells and Aerobic Oxidation Catalysis. *ACS Cent. Sci.* **2015**, *1* (5), 234–243. DOI: 10.1021/acscentsci.5b00163.
 - **[Yan 2022]** Yan, Y.; Walser-Kuntz, R.; Sanford, M. S. Targeted Optimization of Phenoxazine Redox Center for Nonaqueous Redox Flow Batteries. *ACS Materials Lett.* **2022**, *4* (4), 733–739. DOI: 10.1021/acsmaterialslett.2c00050.
+- **[DeBruler 2017]** DeBruler, C.; Hu, B.; Moss, J.; Liu, X.; Luo, J.; Sun, Y.; Liu, T. L. Designer Two-Electron Storage Viologen Anolyte Materials for Neutral Aqueous Organic Redox Flow Batteries. *Chem* **2017**, *3* (6), 961–978. DOI: 10.1016/j.chempr.2017.11.001.
+- **[Luo 2018]** Luo, J.; Hu, B.; DeBruler, C.; Liu, T. L. A π-Conjugation Extended Viologen as a Two-Electron Storage Anolyte for Total Organic Aqueous Redox Flow Batteries. *Angew. Chem., Int. Ed.* **2018**, *57* (1), 231–235. DOI: 10.1002/anie.201710517.
+- **[Pan 2021]** Pan, M.; Lu, Y.; Lu, S.; Yu, B.; Wei, J.; Liu, Y.; Jin, Z. The Dual Role of Bridging Phenylene in an Extended Bipyridine System for High-Voltage and Stable Two-Electron Storage in Redox Flow Batteries. *ACS Appl. Mater. Interfaces* **2021**, *13* (37), 44174–44183. DOI: 10.1021/acsami.1c09019.
 - **[Wood 2025]** Wood, B. M.; Dzamba, M.; Fu, X.; Gao, M.; Shuaibi, M.; Barroso-Luque, L.; Abdelmaqsoud, K.; Gharakhanyan, V.; Kitchin, J. R.; Levine, D. S.; et al. UMA: A Family of Universal Models for Atoms. *arXiv* **2025**, arXiv:2506.23971. DOI: 10.48550/arXiv.2506.23971.
 - **[RDKit]** RDKit: Open-Source Cheminformatics Software, version 2026.03.5. https://www.rdkit.org (accessed 2026-11-18).

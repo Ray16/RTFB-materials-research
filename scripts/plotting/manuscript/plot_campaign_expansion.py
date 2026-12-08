@@ -41,10 +41,58 @@ def _fam_key(family: str) -> str:
     return "fluorenone"
 
 
-def plot_surrogate_parity(scored_csv: Path, out_png: Path) -> None:
+def _load_training_couples(scored_csv: Path, couples_csv: Path | None = None) -> list[dict]:
+    import csv as _csv
+    if couples_csv is not None and couples_csv.is_file():
+        return [
+            dict(
+                id=r["id"],
+                pool=r["pool"],
+                family=r["family"],
+                pair=r["pair"],
+                dE_uma=float(r["dE_uma"]),
+                E_dft=float(r["E_dft"]),
+                cap=float(r["cap"]),
+            )
+            for r in _csv.DictReader(couples_csv.open(newline=""))
+        ]
+    return surrogate._extract_training_couples(scored_csv)
+
+
+def _fit_from_couples(couples: list[dict]) -> dict:
+    by_pair: dict[str, list[dict]] = {}
+    by_pool_pair: dict[str, list[dict]] = {}
+    for c in couples:
+        by_pair.setdefault(c["pair"], []).append(c)
+        by_pool_pair.setdefault(f"{c['pool']}:{c['pair']}", []).append(c)
+    pair_models = {}
+    for k, items in sorted(by_pair.items()):
+        fit = surrogate._fit_loo_linear(items)
+        if fit is not None:
+            fit.pop("_loo_pairs", None)
+            pair_models[k] = fit
+    within_pool_models = {}
+    for k, items in sorted(by_pool_pair.items()):
+        fit = surrogate._fit_loo_linear(items)
+        if fit is not None:
+            fit.pop("_loo_pairs", None)
+            within_pool_models[k] = fit
+    return dict(pair_models=pair_models, within_pool_models=within_pool_models)
+
+
+def plot_surrogate_parity(
+    scored_csv: Path,
+    out_png: Path,
+    *,
+    couples_csv: Path | None = None,
+) -> None:
     apply_style()
-    model = surrogate.fit_uma_surrogate(scored_csv)
-    couples = surrogate._extract_training_couples(scored_csv)
+    default_couples = ROOT / "data/manuscript/uma_surrogate_training_couples.csv"
+    couples = _load_training_couples(
+        scored_csv,
+        couples_csv if couples_csv is not None else (default_couples if default_couples.is_file() else None),
+    )
+    model = _fit_from_couples(couples)
     by_pair = {}
     for c in couples:
         by_pair.setdefault(c["pair"], []).append(c)
@@ -233,7 +281,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=ROOT / "results/figures/campaign_20261126")
     args = ap.parse_args(argv)
     ledger = json.loads((args.campaign / "ledger.json").read_text())
-    plot_surrogate_parity(Path(ledger["scored_csv"]), args.out / "tier1_surrogate_parity.png")
+    scored_csv = Path(ledger["scored_csv"])
+    if not scored_csv.is_absolute():
+        scored_csv = ROOT / scored_csv
+    plot_surrogate_parity(scored_csv, args.out / "tier1_surrogate_parity.png")
     plot_expanded_pool(ledger, "catholyte", args.out / "expanded_catholyte_space.png")
     plot_expanded_pool(ledger, "anolyte", args.out / "expanded_anolyte_space.png")
     print("wrote campaign figures to", args.out)

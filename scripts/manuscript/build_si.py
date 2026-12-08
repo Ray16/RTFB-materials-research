@@ -639,6 +639,177 @@ versus ~{summary['brute_force_h100_gpu_h_est']:.0f} H100 GPU-h for brute-force m
 """
 
 
+def s_aqueous_followup():
+    aq_path = ROOT / "data/curated/merrifield_aqueous/figure_data.json"
+    aq = json.loads(aq_path.read_text())
+    pub = aq["published_comparisons"]
+    by_id_q = {(r["id"], r["quantity"]): r for r in pub}
+
+    vio_meta = [
+        ("aq_mv", "Methyl viologen (1e flow control)", False),
+        ("pub_npr2v", "Bis(3-trimethylammoniopropyl)viologen", True),
+        ("pub_menprv", "Methyl-(3-trimethylammoniopropyl)viologen", True),
+        ("pub_nprsprv", "Trimethylammoniopropyl-sulfopropyl viologen", True),
+        ("pub_npr2ttz", "Ammonium-terminated thiazolothiazole-extended viologen", True),
+        ("pub_npr2pv", "Ammonium-terminated phenylene-bridged bispyridinium", True),
+    ]
+    vio_rows = []
+    mean_pairs = []
+    gap_errs = []
+    for vid, label, in_panel in vio_meta:
+        r1 = by_id_q.get((vid, "E1"))
+        r2 = by_id_q.get((vid, "E2")) if in_panel else None
+        rm = by_id_q.get((vid, "two_electron_mean")) if in_panel else None
+        e1_s = f"{r1['E_exp_V']:+.3f} / {r1['E_calc_V']:+.3f}" if r1 else "—"
+        e2_s = f"{r2['E_exp_V']:+.3f} / {r2['E_calc_V']:+.3f}" if r2 else "—"
+        em_s = f"{rm['E_exp_V']:+.3f} / {rm['E_calc_V']:+.3f}" if rm else "—"
+        if r1 and r2:
+            g_exp = r1["E_exp_V"] - r2["E_exp_V"]
+            g_calc = r1["E_calc_V"] - r2["E_calc_V"]
+            gap_errs.append(abs(g_calc - g_exp))
+            gap_s = f"{g_exp:.3f} / {g_calc:.3f}"
+        else:
+            gap_s = "—"
+        if rm:
+            mean_pairs.append((rm["E_exp_V"], rm["E_calc_V"]))
+        vio_rows.append([label, e1_s, e2_s, em_s, gap_s])
+
+    n_pairs = 0
+    n_agree = 0
+    pair_diffs = []
+    for i in range(len(mean_pairs)):
+        for j in range(i + 1, len(mean_pairs)):
+            de_exp = mean_pairs[i][0] - mean_pairs[j][0]
+            de_calc = mean_pairs[i][1] - mean_pairs[j][1]
+            n_pairs += 1
+            if (de_exp >= 0 and de_calc >= 0) or (de_exp <= 0 and de_calc <= 0):
+                n_agree += 1
+            pair_diffs.append(abs(de_calc - de_exp))
+    mean_bias = sum(c - e for e, c in mean_pairs) / len(mean_pairs)
+    pair_mae = sum(pair_diffs) / len(pair_diffs)
+    gap_mae = sum(gap_errs) / len(gap_errs)
+
+    # Grafted aqueous candidates (excluding mismatched 2,6-DHAQ redox pair)
+    cands = aq["aqueous"]["candidates"]
+    graft_labels = [
+        ("graft_aq_lawsone", "O-Benzylated lawsone"),
+        ("graft_aq_2_haq", "O-Benzylated 2-hydroxyanthraquinone"),
+        ("graft_aq_2_hpz", "O-Benzylated 2-hydroxyphenazine"),
+        ("graft_aq_alloxazine", "N-Benzylated alloxazine"),
+        ("graft_aq_2_6_dhaq", "Mono-O-benzylated 2,6-dihydroxyanthraquinone"),
+        ("graft_aq_mv", "Benzyl-methyl viologen"),
+        ("graft_aq_ttz_viologen", "Thiazolothiazole-extended viologen"),
+        ("graft_aq_ph_viologen", "Phenylene-bridged bispyridinium"),
+    ]
+    graft_rows = []
+    for cid, label in graft_labels:
+        c = cands[cid]
+        if c.get("status") != "pilot":
+            graft_rows.append([
+                label, c["mechanism"], "—", "—", "—",
+                "Excluded (heavy-atom connectivity mismatch across saved states)",
+            ])
+            continue
+        if c["mechanism"] == "PCET":
+            p7 = f"{c['pcet_pH_7_V']:+.3f}" if "pcet_pH_7_V" in c else "—"
+            p14 = f"{c['pcet_pH_14_V']:+.3f}" if "pcet_pH_14_V" in c else "—"
+            graft_rows.append([label, "PCET (2e net)", p7, p14, f"{c['capacity_mAh_g']:.1f}", "Usable pilot"])
+        else:
+            steps = f"E₁={c['E1_V']:+.3f}, E₂={c['E2_V']:+.3f} (Δ={c['separation_V']:.3f})"
+            graft_rows.append([label, "Pure ET (pH 7)", steps, "—", f"{c['capacity_mAh_g']:.1f}", "Usable pilot"])
+
+    # Counterion pilot
+    ci = aq["counterion"]
+    ci_meta = [
+        ("mv_water", "Methyl viologen, 1.0 M Cl⁻ in water"),
+        ("bq_mecn", "1,4-Benzoquinone, 0.1 M Me₄N⁺ (TBA⁺ proxy) in MeCN"),
+        ("dmeoept_mecn", "N-Ethyl-3,7-dimethoxyphenothiazine, 0.1 M PF₆⁻ in MeCN"),
+        ("bmepz_mecn", "5,10-Bis(2-methoxyethyl)-5,10-dihydrophenazine, 0.1 M PF₆⁻ in MeCN"),
+    ]
+    ci_rows = [
+        [
+            label,
+            f"{ci[k]['E1_shift_mV']:+.3f}",
+            f"{ci[k]['E2_shift_mV']:+.3f}",
+            f"{ci[k]['disproportionation_shift_kJ_mol']:+.3f}",
+        ]
+        for k, label in ci_meta
+    ]
+
+    # Local grafting ΔG
+    gr_mecn = aq["grafting"]["acetonitrile"]
+    gr_wat = aq["grafting"]["water"]
+    gr_meta = [
+        ("graft_aq_lawsone", "Lawsone", "Lawsone"),
+        ("graft_aq_2_6_dhaq", "2,6-Dihydroxyanthraquinone (mono-O)", "Lawsone"),
+        ("graft_aq_2_haq", "2-Hydroxyanthraquinone", "Lawsone"),
+        ("graft_aq_2_hpz", "2-Hydroxyphenazine", "Lawsone"),
+        ("graft_aq_alloxazine", "Alloxazine (N attachment)", "Lawsone"),
+        ("graft_aq_mv", "1-Methyl-4,4′-bipyridinium", "1-Methyl-4,4′-bipyridinium"),
+        ("graft_aq_ttz_viologen", "Thiazolothiazole-extended viologen precursor", "1-Methyl-4,4′-bipyridinium"),
+        ("graft_aq_ph_viologen", "Phenylene-bridged bispyridinium precursor", "1-Methyl-4,4′-bipyridinium"),
+    ]
+    gr_rows = [
+        [
+            label,
+            ref,
+            f"{gr_mecn[k]['delta_G_kJ_mol']:+.2f}",
+            f"{gr_mecn[k]['relative_delta_G_kJ_mol']:+.2f}",
+            f"{gr_wat[k]['delta_G_kJ_mol']:+.2f}",
+            f"{gr_wat[k]['relative_delta_G_kJ_mol']:+.2f}",
+        ]
+        for k, label, ref in gr_meta
+    ]
+
+    return f"""## S13. Scoped aqueous transfer check, explicit counterion pilot, and local grafting thermodynamics
+
+This section records a scoped transfer test of the same DFT/SMD + xTB/ALPB protocol in water
+(V vs SHE, zero fitted offset), an exploratory single-geometry explicit counterion pilot in water
+and MeCN, and local Merrifield grafting reaction free energies. All values are read from
+`data/curated/merrifield_aqueous/figure_data.json` (reproducible standalone report and figures in
+`docs/MERRIFIELD_AQUEOUS_VALIDATION.md` and `docs/aqueous_validation_figures.html`).
+
+**Table S13a.** Published soluble viologen derivatives in water (measured / calculated, V vs SHE,
+zero fitted offset). Across the five two-electron soluble derivatives in the panel, the protocol
+recovers **{n_agree} of {n_pairs}** pairwise mean-potential orderings (pairwise-difference MAE
+{pair_mae*1000:.0f} mV), while predicting absolute two-electron means **{mean_bias:+.3f} V** too
+negative on average and yielding a **{gap_mae:.3f} V** MAE across the four resolved wave gaps
+(E₁ − E₂). Two TEMPO controls in the same dataset (`pub_hotempo`, `pub_nmetempo`) are excluded from
+benchmark scoring because each carries one imaginary xTB mode; an exploratory 8-target archived
+overall PCET compilation gives 0.097 V MAE under idealized speciation and is treated as a pilot
+statistic only.
+
+{md_table(["Soluble reference", "E₁ (exp / calc)", "E₂ (exp / calc)", "2e mean (exp / calc)", "Gap E₁ − E₂ (exp / calc)"], vio_rows)}
+
+**Table S13b.** Grafted aqueous candidates at common pH (pH 7 and pH 14, V vs SHE; theoretical
+repeat-unit capacity excludes counterions, solvent, and inactive polymer mass). The saved redox
+pair for mono-O-benzylated 2,6-dihydroxyanthraquinone fails the heavy-atom connectivity gate
+(its saved reduced state places the remaining phenolic hydroxyl on a different ring position) and
+its redox potential is excluded. All grafted values are computational predictions; second-electron
+access, hydrogen-evolution kinetics, and cycling stability require experimental measurement.
+
+{md_table(["Grafted candidate", "Mechanism", "pH 7 (V vs SHE)", "pH 14 (V vs SHE)", "Cap (mAh g⁻¹)", "QC status"], graft_rows)}
+
+**Table S13c.** Exploratory single-geometry explicit counterion contact-pair pilot (binding-polynomial
+shifts relative to free solutes at 298.15 K with −7.93 kJ mol⁻¹ per associated ion for the 1 atm to
+1 M standard-state correction). Because each row samples one optimized contact geometry per
+stoichiometry, omits solvent-separated ion pairs, and uses proxy or non-matched electrolytes in MeCN
+(Me₄N⁺ for TBA⁺ on 1,4-benzoquinone; PF₆⁻ where cited phenothiazine/DMPZ measurements used TFSI⁻),
+these small shifts do not constitute a causal decomposition of the MeCN wave-gap error into continuum
+under-solvation versus ion-pairing contributions.
+
+{md_table(["System and modeled electrolyte", "ΔE₁ (mV)", "ΔE₂ (mV)", "ΔΔG_disp (kJ mol⁻¹)"], ci_rows)}
+
+**Table S13d.** Local Merrifield grafting reaction free energies (ΔG and within-class ΔΔG, kJ mol⁻¹,
+298.15 K, using 4-methylbenzyl chloride as the local site; base-assisted O/N–H benzylation uses DBU
+and is referenced to lawsone; pyridyl quaternization uses no base and is referenced to
+1-methyl-4,4′-bipyridinium). These values compare local attachment thermodynamics only and do not
+establish grafting yield, regioselectivity, kinetics, or polymer accessibility.
+
+{md_table(["Grafting precursor", "Class reference", "MeCN ΔG", "MeCN ΔΔG", "Water ΔG", "Water ΔΔG"], gr_rows)}
+"""
+
+
 def main():
     parts = ["# Supporting Information",
              "*A validated, reproducible pipeline for screening graftable redox motifs for "
@@ -647,7 +818,8 @@ def main():
              "below is read from the file named with it. Citations refer to the main-text "
              "reference list.\n",
              s_module_map(), s_equations(), s_benchmark(), s_bmepz(), s_scf(), s_qc(), s_scored(),
-             s_throughput(), s_software(), s_supporting(), s_native_confirm(), s_expanded_tier2()]
+             s_throughput(), s_software(), s_supporting(), s_native_confirm(), s_expanded_tier2(),
+             s_aqueous_followup()]
     OUT_MD.write_text("\n".join(parts))
     print("wrote", OUT_MD, "and", sorted(p.name for p in OUT_TAB.glob("*.csv")))
 

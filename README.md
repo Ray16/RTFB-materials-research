@@ -67,8 +67,12 @@ The inputs are committed:
 
 | Path | Contents |
 |---|---|
-| `data/manuscript/full_pool_scored_legacyG_MeCN_TBAPF6.csv` | Scored candidate pool (Figures 3, 5–7, Table S7) |
+| `data/manuscript/full_pool_scored_legacyG_MeCN_TBAPF6.csv` | Scored candidate pool (Figures 3, 5–8, Table S7) |
+| `data/manuscript/expanded_tier2_scored_2026-11-27.csv` | Expanded Tier-2 DFT+SMD candidates (Figure 8b, Table S12a) |
+| `data/manuscript/campaign_20261126_ledger.json` | Portable 223-candidate multi-tier ledger (Figure 8a/8b) |
+| `data/manuscript/uma_surrogate_training_couples.csv` | Committed 178 UMA/DFT training couples for LOO surrogate parity (Figure 8a) |
 | `data/manuscript/lambda_outer_fullpool_2026-11-17.csv` | Outer-sphere reorganization estimates |
+| `data/curated/merrifield_aqueous/figure_data.json` | Scoped aqueous transfer check, counterion pilot, and grafting ΔG (SI S13) |
 | `manuscript/evidence/2026-10-22_benchmark_complete/` | Frozen 39-endpoint benchmark record (Figure 4, SI S3) |
 | `manuscript/evidence/2026-11-18_*` | Readiness, re-scoring, BMEPZ and SCF-policy records |
 | `manuscript/si_tables/`, `manuscript/tables/` | CSV copies of the long tables |

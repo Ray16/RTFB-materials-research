@@ -566,3 +566,80 @@ versus ~156 H100 GPU-h for brute-force multi-seed DFT
 (3× H100, LPT scheduling, `--nconf 1`, `--skip-cross-points`), wall time was 1.79 h
 (5.23 H100 GPU-h total, 0.26 H100 GPU-h/candidate,
 97.4% multi-GPU utilization).
+
+## S13. Scoped aqueous transfer check, explicit counterion pilot, and local grafting thermodynamics
+
+This section records a scoped transfer test of the same DFT/SMD + xTB/ALPB protocol in water
+(V vs SHE, zero fitted offset), an exploratory single-geometry explicit counterion pilot in water
+and MeCN, and local Merrifield grafting reaction free energies. All values are read from
+`data/curated/merrifield_aqueous/figure_data.json` (reproducible standalone report and figures in
+`docs/MERRIFIELD_AQUEOUS_VALIDATION.md` and `docs/aqueous_validation_figures.html`).
+
+**Table S13a.** Published soluble viologen derivatives in water (measured / calculated, V vs SHE,
+zero fitted offset). Across the five two-electron soluble derivatives in the panel, the protocol
+recovers **10 of 10** pairwise mean-potential orderings (pairwise-difference MAE
+69 mV), while predicting absolute two-electron means **-0.311 V** too
+negative on average and yielding a **0.166 V** MAE across the four resolved wave gaps
+(E₁ − E₂). Two TEMPO controls in the same dataset (`pub_hotempo`, `pub_nmetempo`) are excluded from
+benchmark scoring because each carries one imaginary xTB mode; an exploratory 8-target archived
+overall PCET compilation gives 0.097 V MAE under idealized speciation and is treated as a pilot
+statistic only.
+
+| Soluble reference | E₁ (exp / calc) | E₂ (exp / calc) | 2e mean (exp / calc) | Gap E₁ − E₂ (exp / calc) |
+|---|---|---|---|---|
+| Methyl viologen (1e flow control) | -0.446 / -0.650 | — | — | — |
+| Bis(3-trimethylammoniopropyl)viologen | -0.350 / -0.563 | -0.720 / -1.073 | -0.535 / -0.818 | 0.370 / 0.510 |
+| Methyl-(3-trimethylammoniopropyl)viologen | -0.390 / -0.608 | -0.780 / -1.099 | -0.585 / -0.854 | 0.390 / 0.491 |
+| Trimethylammoniopropyl-sulfopropyl viologen | -0.370 / -0.766 | -0.740 / -0.881 | -0.555 / -0.823 | 0.370 / 0.115 |
+| Ammonium-terminated thiazolothiazole-extended viologen | -0.380 / -0.610 | -0.500 / -0.899 | -0.440 / -0.754 | 0.120 / 0.290 |
+| Ammonium-terminated phenylene-bridged bispyridinium | — | — | -0.770 / -1.189 | — |
+
+**Table S13b.** Grafted aqueous candidates at common pH (pH 7 and pH 14, V vs SHE; theoretical
+repeat-unit capacity excludes counterions, solvent, and inactive polymer mass). The saved redox
+pair for mono-O-benzylated 2,6-dihydroxyanthraquinone fails the heavy-atom connectivity gate
+(its saved reduced state places the remaining phenolic hydroxyl on a different ring position) and
+its redox potential is excluded. All grafted values are computational predictions; second-electron
+access, hydrogen-evolution kinetics, and cycling stability require experimental measurement.
+
+| Grafted candidate | Mechanism | pH 7 (V vs SHE) | pH 14 (V vs SHE) | Cap (mAh g⁻¹) | QC status |
+|---|---|---|---|---|---|
+| O-Benzylated lawsone | PCET (2e net) | +0.009 | — | 184.6 | Usable pilot |
+| O-Benzylated 2-hydroxyanthraquinone | PCET (2e net) | -0.404 | — | 157.5 | Usable pilot |
+| O-Benzylated 2-hydroxyphenazine | PCET (2e net) | -0.129 | -0.438 | 171.6 | Usable pilot |
+| N-Benzylated alloxazine | PCET (2e net) | -0.309 | -0.590 | 162.3 | Usable pilot |
+| Mono-O-benzylated 2,6-dihydroxyanthraquinone | PCET | — | — | — | Excluded (heavy-atom connectivity mismatch across saved states) |
+| Benzyl-methyl viologen | Pure ET (pH 7) | E₁=-0.635, E₂=-1.106 (Δ=0.471) | — | 185.9 | Usable pilot |
+| Thiazolothiazole-extended viologen | Pure ET (pH 7) | E₁=-0.641, E₂=-0.970 (Δ=0.330) | — | 125.1 | Usable pilot |
+| Phenylene-bridged bispyridinium | Pure ET (pH 7) | E₁=-1.138, E₂=-1.349 (Δ=0.212) | — | 147.1 | Usable pilot |
+
+**Table S13c.** Exploratory single-geometry explicit counterion contact-pair pilot (binding-polynomial
+shifts relative to free solutes at 298.15 K with −7.93 kJ mol⁻¹ per associated ion for the 1 atm to
+1 M standard-state correction). Because each row samples one optimized contact geometry per
+stoichiometry, omits solvent-separated ion pairs, and uses proxy or non-matched electrolytes in MeCN
+(Me₄N⁺ for TBA⁺ on 1,4-benzoquinone; PF₆⁻ where cited phenothiazine/DMPZ measurements used TFSI⁻),
+these small shifts do not constitute a causal decomposition of the MeCN wave-gap error into continuum
+under-solvation versus ion-pairing contributions.
+
+| System and modeled electrolyte | ΔE₁ (mV) | ΔE₂ (mV) | ΔΔG_disp (kJ mol⁻¹) |
+|---|---|---|---|
+| Methyl viologen, 1.0 M Cl⁻ in water | +0.118 | -0.118 | +0.023 |
+| 1,4-Benzoquinone, 0.1 M Me₄N⁺ (TBA⁺ proxy) in MeCN | +0.001 | +7.565 | -0.730 |
+| N-Ethyl-3,7-dimethoxyphenothiazine, 0.1 M PF₆⁻ in MeCN | -0.005 | -1.104 | -0.106 |
+| 5,10-Bis(2-methoxyethyl)-5,10-dihydrophenazine, 0.1 M PF₆⁻ in MeCN | -0.006 | -1.344 | -0.129 |
+
+**Table S13d.** Local Merrifield grafting reaction free energies (ΔG and within-class ΔΔG, kJ mol⁻¹,
+298.15 K, using 4-methylbenzyl chloride as the local site; base-assisted O/N–H benzylation uses DBU
+and is referenced to lawsone; pyridyl quaternization uses no base and is referenced to
+1-methyl-4,4′-bipyridinium). These values compare local attachment thermodynamics only and do not
+establish grafting yield, regioselectivity, kinetics, or polymer accessibility.
+
+| Grafting precursor | Class reference | MeCN ΔG | MeCN ΔΔG | Water ΔG | Water ΔΔG |
+|---|---|---|---|---|---|
+| Lawsone | Lawsone | -33.37 | +0.00 | -27.63 | +0.00 |
+| 2,6-Dihydroxyanthraquinone (mono-O) | Lawsone | -62.90 | -29.53 | -55.30 | -27.67 |
+| 2-Hydroxyanthraquinone | Lawsone | -64.09 | -30.73 | -53.96 | -26.33 |
+| 2-Hydroxyphenazine | Lawsone | -54.70 | -21.33 | -46.12 | -18.49 |
+| Alloxazine (N attachment) | Lawsone | -84.16 | -50.79 | -77.84 | -50.21 |
+| 1-Methyl-4,4′-bipyridinium | 1-Methyl-4,4′-bipyridinium | -13.93 | +0.00 | -14.04 | +0.00 |
+| Thiazolothiazole-extended viologen precursor | 1-Methyl-4,4′-bipyridinium | -12.38 | +1.56 | -11.97 | +2.07 |
+| Phenylene-bridged bispyridinium precursor | 1-Methyl-4,4′-bipyridinium | -22.07 | -8.14 | -21.98 | -7.94 |
