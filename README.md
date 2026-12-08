@@ -32,7 +32,7 @@ The [aqueous Merrifield validation](docs/MERRIFIELD_AQUEOUS_VALIDATION.md)
 uses water and reports potentials versus SHE. It compares published soluble
 flow-battery compounds, evaluates candidate grafts, and checks the effects of
 counterion pairing and local grafting thermodynamics. The report links to
-[seven figures](docs/MERRIFIELD_AQUEOUS_VALIDATION.md#figures) that can be
+[eight figures](docs/MERRIFIELD_AQUEOUS_VALIDATION.md#figures) that can be
 rebuilt from committed data without the calculation archive.
 
 ## Reproduce the paper's figures and SI

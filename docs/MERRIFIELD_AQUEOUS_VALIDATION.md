@@ -12,12 +12,14 @@ choices and the remaining limits on material claims.
 
 | Figure | What it shows |
 | --- | --- |
-| [Published aqueous parity](figures/merrifield_aqueous/published_aqueous_parity.png) | Overall PCET, first and second reductions, and the collective phenylene wave. The shaded band shows ±0.20 V from parity. |
-| [Published viologen means](figures/merrifield_aqueous/published_viologen_means.png) | The five soluble viologen means retain their order despite the absolute offset. |
-| [Grafted PCET at pH 7](figures/merrifield_aqueous/grafted_pcet_ph7.png) · [pH 14](figures/merrifield_aqueous/grafted_pcet_ph14.png) | Potential–capacity trade-offs at each pH. The dashed vertical line marks ideal hydrogen evolution. The unqualified 2,6-dihydroxyanthraquinone redox pair is omitted. |
-| [Grafted viologen steps](figures/merrifield_aqueous/grafted_viologen_steps.png) | E1 and E2 for the three grafts with the ideal pH 7 hydrogen-evolution line. |
-| [Explicit counterion sensitivity](figures/merrifield_aqueous/counterion_potential_shifts.png) | Signed E1 and E2 shifts in the four single-geometry contact-pair pilots. |
-| [Relative grafting free energies](figures/merrifield_aqueous/grafting_free_energies.png) | Water and acetonitrile ΔΔG values within each reaction class. The upper group uses lawsone as its reference, and the lower group uses 1-methyl-4,4′-bipyridinium. |
+| Published aqueous parity ([PDF](figures/merrifield_aqueous/published_aqueous_parity.pdf), [PNG](figures/merrifield_aqueous/published_aqueous_parity.png)) | Overall PCET, first and second reductions, and the collective phenylene wave. The shaded band shows ±0.20 V from parity. |
+| Published viologen means ([PDF](figures/merrifield_aqueous/published_viologen_means.pdf), [PNG](figures/merrifield_aqueous/published_viologen_means.png)) | The five soluble viologen means retain their order despite the absolute offset. |
+| Published viologen wave gaps ([PDF](figures/merrifield_aqueous/published_viologen_wave_gaps.pdf), [PNG](figures/merrifield_aqueous/published_viologen_wave_gaps.png)) | Calculated and measured E1 − E2 for the four derivatives with individually reported waves. |
+| Grafted PCET at pH 7 ([PDF](figures/merrifield_aqueous/grafted_pcet_ph7.pdf), [PNG](figures/merrifield_aqueous/grafted_pcet_ph7.png)) | Potential and capacity for the neutral-pH candidates. The dashed vertical line marks ideal hydrogen evolution. |
+| Grafted PCET at pH 14 ([PDF](figures/merrifield_aqueous/grafted_pcet_ph14.pdf), [PNG](figures/merrifield_aqueous/grafted_pcet_ph14.png)) | Potential and capacity for the alkaline candidates. The unqualified 2,6-dihydroxyanthraquinone redox pair is omitted. |
+| Grafted viologen steps ([PDF](figures/merrifield_aqueous/grafted_viologen_steps.pdf), [PNG](figures/merrifield_aqueous/grafted_viologen_steps.png)) | E1 and E2 for the three grafts with the ideal pH 7 hydrogen-evolution line. |
+| Explicit counterion sensitivity ([PDF](figures/merrifield_aqueous/counterion_potential_shifts.pdf), [PNG](figures/merrifield_aqueous/counterion_potential_shifts.png)) | Signed E1 and E2 shifts in the four single-geometry contact-pair pilots. |
+| Relative grafting free energies ([PDF](figures/merrifield_aqueous/grafting_free_energies.pdf), [PNG](figures/merrifield_aqueous/grafting_free_energies.png)) | Water and acetonitrile ΔΔG values within each reaction class. The upper group uses lawsone as its reference, and the lower group uses 1-methyl-4,4′-bipyridinium. |
 
 ## Aqueous literature and the benchmark
 
@@ -101,7 +103,7 @@ The focused literature search used scaffold and electrolyte queries against publ
 Regenerate the figures from the [curated tables](../data/curated/merrifield_aqueous/figure_data.json) with Matplotlib. The figure script reads only those tables.
 
 ```bash
-python scripts/plotting/validation/plot_merrifield_aqueous.py
+python scripts/plotting/validation/plot_merrifield_aqueous.py --pdf
 ```
 
 To recompute the curated tables from the local calculation receipts, use the [aqueous validation commands](../scripts/README.md#aqueous-merrifield-validation). The grafting replay checks atom and charge balance and the pilot convergence and thermal flags. The redox replay requires matching heavy-atom connectivity. The ion replay recomputes the concentration-weighted shifts from the archived free energies. The protocol uses DFT/SMD electronic energies and xTB/ALPB thermal corrections at the saved geometries.

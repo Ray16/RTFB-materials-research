@@ -55,11 +55,11 @@ contains its `calcs/` and `library/`, and put `xtb` on `PATH` (or set `XTB_BIN`)
 
 The [validation report](../docs/MERRIFIELD_AQUEOUS_VALIDATION.md) covers published
 aqueous potentials, grafted motifs, explicit counterion effects, and grafting
-free energies. Render the seven figures from the committed result tables with
+free energies. Render the eight single-panel figures from the committed result tables with
 Matplotlib (see `requirements-manuscript.txt`).
 
 ```bash
-python scripts/plotting/validation/plot_merrifield_aqueous.py
+python scripts/plotting/validation/plot_merrifield_aqueous.py --pdf
 ```
 
 The validation commands default to `results/aqueous_merrifield_2026-12-01/`.
