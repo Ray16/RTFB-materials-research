@@ -60,7 +60,11 @@ Matplotlib (see `requirements-manuscript.txt`).
 
 ```bash
 python scripts/plotting/validation/plot_merrifield_aqueous.py
+python scripts/plotting/validation/build_aqueous_figure_guide.py
 ```
+
+The [HTML guide](../docs/aqueous_validation_figures.html) embeds the eight PNGs
+and can be shared as a single file.
 
 The validation commands default to `results/aqueous_merrifield_2026-12-01/`.
 Pass `--campaign PATH` to use a different local copy of the calculation records.

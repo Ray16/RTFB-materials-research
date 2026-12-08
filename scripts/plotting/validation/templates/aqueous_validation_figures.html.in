@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aqueous redox validation for Merrifield grafts</title>
+  <style>
+    :root { color-scheme: light; --ink: #182534; --muted: #475467; --line: #d8e1eb; --blue: #005781; }
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: 1.5rem; }
+    body { margin: 0; background: #f1f5f9; color: var(--ink); font: 1.125rem/1.62 Arial, sans-serif; }
+    main { max-width: 72rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); }
+    header { padding: .4rem 0 1.2rem; }
+    h1 { font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.1; letter-spacing: -.03em; margin: 0 0 1rem; }
+    p { margin: 0 0 .65rem; }
+    header p { max-width: 48rem; color: var(--muted); }
+    nav { padding: .9rem 1.2rem; background: white; border: 1px solid var(--line); border-radius: .6rem; }
+    nav ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .25rem 1.25rem; padding: 0; margin: 0; list-style: none; }
+    a { color: var(--blue); text-underline-offset: .16em; }
+    figure { background: white; margin: 1.5rem 0; border: 1px solid var(--line); border-radius: .6rem; overflow: hidden; }
+    img { display: block; width: 100%; max-height: min(80vh, 56rem); object-fit: contain; background: white; }
+    figcaption { border-top: 1px solid var(--line); padding: 1rem clamp(1rem, 3vw, 2rem); }
+    figcaption p:last-child { margin-bottom: 0; }
+    .sources { color: var(--muted); font-size: 1rem; }
+    @media print {
+      body { background: white; font-size: 11pt; }
+      nav { display: none; }
+      main { padding: 0; }
+      figure { break-inside: avoid; }
+      img { max-height: 6.3in; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Aqueous redox validation for Merrifield grafts</h1>
+    <p>Published measurements benchmark soluble compounds. The grafts are capped molecular models of a Merrifield attachment site. Potentials vs SHE use the standard hydrogen electrode scale.</p>
+  </header>
+  <nav aria-label="Figures">
+    <ul>
+      <li><a href="#parity">Aqueous parity</a></li>
+      <li><a href="#means">Viologen ordering</a></li>
+      <li><a href="#wave-gaps">Viologen wave gaps</a></li>
+      <li><a href="#graft-steps">Grafted viologen steps</a></li>
+      <li><a href="#ph7">Grafted PCET at pH 7</a></li>
+      <li><a href="#ph14">Grafted PCET at pH 14</a></li>
+      <li><a href="#counterions">Counterion effects</a></li>
+      <li><a href="#grafting">Grafting free energies</a></li>
+    </ul>
+  </nav>
+
+  <figure id="parity">
+    <img src="figures/merrifield_aqueous/published_aqueous_parity.png" alt="Calculated versus measured aqueous redox potentials, with each point marked by its chemical name or abbreviation.">
+    <figcaption>
+      <p><strong>Experimental.</strong> Horizontal positions are published potentials for soluble compounds. <strong>Computed.</strong> Vertical positions are the corresponding implicit-water potentials with zero fitted offset. The gray band spans ±0.20 V from agreement.</p>
+      <p>Circles show overall proton-coupled electron transfer (PCET). Triangles and squares show separately resolved first and second reductions. The diamond shows the overlapping two-electron phenylene wave. Methyl viologen contributes only its first step to this comparison.</p>
+      <p class="sources">AQS and AQDS are anthraquinone-2-sulfonate and anthraquinone-2,7-disulfonate. 2,6-DHAQ is 2,6-dihydroxyanthraquinone, DHPS is 7,8-dihydroxyphenazine-2-sulfonate, and ACA is alloxazine-7-carboxylic acid. The source studies include <a href="https://doi.org/10.1039/C4SC03030C">Er et al.</a>, <a href="https://doi.org/10.1038/nature12909">Huskinson et al.</a>, <a href="https://doi.org/10.1126/science.aab3033">Lin et al. on 2,6-DHAQ</a>, <a href="https://doi.org/10.1038/nenergy.2016.102">Lin et al. on alloxazine</a>, and <a href="https://doi.org/10.1038/s41560-018-0167-3">Hollas et al.</a></p>
+    </figcaption>
+  </figure>
+
+  <figure id="means">
+    <img src="figures/merrifield_aqueous/published_viologen_means.png" alt="Five published viologen derivatives have the same measured and calculated ordering, with calculated values more negative.">
+    <figcaption>
+      <p><strong>Experimental.</strong> Gray circles show the published two-electron means or collective wave. <strong>Computed.</strong> Blue squares show the corresponding calculated means. All five compounds retain the measured order, with a mean calculated bias of −0.31 V.</p>
+      <p class="sources">Measurements: <a href="https://doi.org/10.1016/j.chempr.2017.11.001">DeBruler et al.</a>, <a href="https://doi.org/10.1002/anie.201710517">Luo et al.</a>, and <a href="https://doi.org/10.1021/acsami.1c09019">Pan et al.</a></p>
+    </figcaption>
+  </figure>
+
+  <figure id="wave-gaps">
+    <img src="figures/merrifield_aqueous/published_viologen_wave_gaps.png" alt="Measured and calculated first-minus-second reduction potentials for four published viologens.">
+    <figcaption>
+      <p><strong>Experimental.</strong> Gray circles show the difference between the two reported reduction potentials. <strong>Computed.</strong> Blue squares show the difference between the two calculated steps. The mean absolute gap error is 0.166 V across four derivatives. For the thiazolothiazole derivative, the gap is 0.120 V measured and 0.290 V calculated.</p>
+      <p class="sources">Measurements: <a href="https://doi.org/10.1016/j.chempr.2017.11.001">DeBruler et al.</a> and <a href="https://doi.org/10.1002/anie.201710517">Luo et al.</a></p>
+    </figcaption>
+  </figure>
+
+  <figure id="graft-steps">
+    <img src="figures/merrifield_aqueous/grafted_viologen_steps.png" alt="Predicted first and second reductions for three grafted viologens compared with the ideal hydrogen evolution line at pH 7.">
+    <figcaption>
+      <p><strong>Computed only.</strong> Blue circles and orange squares are first and second reductions for three capped grafts. The dashed line is the ideal thermodynamic hydrogen-evolution potential at pH 7 (−0.414 V vs SHE). The plot contains no experimental graft potentials.</p>
+      <p>Thiazolothiazole has the most positive calculated second reduction (−0.970 V), 0.136 V above benzyl–methyl viologen. All three second steps are below the ideal hydrogen-evolution line. Practical access depends on electrode kinetics and electrolyte conditions.</p>
+    </figcaption>
+  </figure>
+
+  <figure id="ph7">
+    <img src="figures/merrifield_aqueous/grafted_pcet_ph7.png" alt="Calculated overall reduction potential and theoretical capacity for four capped PCET grafts at pH 7.">
+    <figcaption>
+      <p><strong>Computed only.</strong> The horizontal axis shows overall two-electron PCET potentials at pH 7. The vertical axis gives theoretical repeat-unit capacities for a full two-electron reaction. The dashed line is the ideal hydrogen-evolution potential. The plot contains no measured potentials or delivered capacities for the grafts.</p>
+      <p>O-grafted 2-hydroxyanthraquinone has the most negative calculated potential among these four, with a margin of only about 10 mV above the ideal hydrogen-evolution line. Lawsone gives the highest theoretical capacity.</p>
+    </figcaption>
+  </figure>
+
+  <figure id="ph14">
+    <img src="figures/merrifield_aqueous/grafted_pcet_ph14.png" alt="Calculated reduction potential and theoretical capacity of two capped grafts at pH 14.">
+    <figcaption>
+      <p><strong>Computed only.</strong> At pH 14, the alloxazine graft is more negative (−0.590 V vs SHE), and the 2-hydroxyphenazine graft has higher theoretical capacity (171.6 vs 162.3 mAh/g). The pH-dependent potentials use assumed reduced-state acidity constants.</p>
+      <p>The 2,6-dihydroxyanthraquinone graft is omitted because its archived reduced structure has different connectivity from its oxidized partner. Its grafting energy uses the oxidized product and appears in the final figure.</p>
+    </figcaption>
+  </figure>
+
+  <figure id="counterions">
+    <img src="figures/merrifield_aqueous/counterion_potential_shifts.png" alt="Computed signed potential shifts for the two redox steps of four molecular systems with explicit counterions.">
+    <figcaption>
+      <p><strong>Computed only.</strong> Each point shows the predicted change after including contact ion pairing. In water with 1 M chloride, the methyl viologen shifts are +0.118 mV for the first step and −0.118 mV for the second. The other three rows are exploratory acetonitrile calculations.</p>
+      <p>The small methyl viologen shift supports implicit water for routine molecular screening. This pilot leaves graft-specific pairing, polymer ion uptake, swelling, and transport unresolved. Those properties can depend strongly on the electrolyte. <a href="https://doi.org/10.1149/1945-7111/ac2759">Experimental methyl viologen salt comparison</a></p>
+    </figcaption>
+  </figure>
+
+  <figure id="grafting">
+    <img src="figures/merrifield_aqueous/grafting_free_energies.png" alt="Computed grafting free-energy differences for eight motifs in water and acetonitrile, relative to two reaction-class references.">
+    <figcaption>
+      <p><strong>Computed only.</strong> Blue circles show water and orange squares show acetonitrile. The upper group uses lawsone as its reference and the lower group uses 1-methyl-4,4′-bipyridinium. Zero marks each reference. More negative ΔΔG means more favorable local attachment within that reaction class.</p>
+      <p>The absolute reference ΔG values in water are −27.63 and −14.04 kJ/mol, respectively. All eight modeled reactions are exergonic in both solvents. These thermodynamic values do not establish attachment rates or yields. <a href="https://doi.org/10.1002/chem.202200149">Experimental Merrifield viologen synthesis precedent in acetonitrile</a></p>
+    </figcaption>
+  </figure>
+</main>
+</body>
+</html>
